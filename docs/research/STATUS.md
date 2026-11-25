@@ -2,7 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-25 16:50 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-25 17:19 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+
+**U25 6x probe (INBOX 1465419).** The box never had a free GPU for it, so the weights came from the bucket to the pool and the probe runs on Engaging (normal H200 job 30518468, the defaults, batch 200 as at 3x); worker 30404786 is held meanwhile to stay at 6 GPUs, and the box watcher is stopped.
 
 **11-25 box (to 06:30 EST 11-26).** r108's first round is in (ctl 0.2417 and 0.2733; sil256 0 0.2450, mini3 0 0.2500; seed-0 pairs +0.003 and +0.008, too few to read; LOG 11-25 16:50); the second round and r85's seeds 3 and 4 are running. U25's 6x rung pretrained (val_loss 2.508 against 2.644 at 3x; MFU 0.304), but its probe failed on an import (fixed); the probe waits on the box for a free GPU after the screens. Eight r85/r108 screens run since 16:40Z, 16 lines left (LOG 11-25 11:48).
 
