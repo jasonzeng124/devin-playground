@@ -12561,3 +12561,42 @@ once. The weights (1.3 GB, without the resume state) were copied from the bucket
 `probe_reasoning.py` with its defaults (batch 200, as at 3x), first asking for an H200 and since 17:40 for any
 GPU. Worker 30404786, pending on unavailable B200 nodes, is held until the probe ends, to stay at six GPUs. The
 box watcher was stopped at 22:20Z so that it cannot start a second probe.
+
+## 2026-11-25 18:07 EST: U25's 6x rung says no (set B: no working by eye, chain rate 0.07, step accuracy 0.51); 12x is next, on a later box
+
+**The probe** (INBOX 1465419). Normal job 30518468, node5700-c1, a B200 like the 3x probe. It ran 17:45 to 17:47
+EST with `probe_reasoning.py`'s defaults (batch 200, seed 0, temperature 1.0, 256 new tokens), the same settings as
+the 1x and 3x probes. The log has two caching-allocator warnings (an allocation failed once and was retried), and
+the run ended rc 0. Weights: the bucket's copy of `calibration/research_r130/u25_6x` seed 0 (667.57M
+parameters, val_loss 2.5077). Output: `probe/probe.json` and `probe/samples.md` (committed; `completions.jsonl`
+is not, as before), with `pretrain_log.jsonl`. Worker 30404786 was released at 18:1x.
+
+| set | rung | steps a sample | step accuracy | grounded chains | solved | well-formed | loops | median tokens |
+|---|---|---|---|---|---|---|---|---|
+| A, track D's r1 prompt | 3x | 0.76 | 0.49 | 0.02 | 0.00 | 0.01 | 0.11 | 256 |
+| A | 6x | 1.34 | 0.61 | 0.02 | 0.00 | 0.015 | 0.08 | 255 |
+| B, the trial-and-error few-shot prompt | 3x | 4.84 | 0.44 | 0.05 | 0.00 | 0.17 | 0.07 | 171 |
+| B | 6x | 3.21 | 0.51 | 0.07 | 0.001 | 0.745 | 0.035 | 97 |
+| C, GSM8K with worked examples | 3x | 1.49 | 0.75 | 0.10 | 0.01 | 0.68 | 0.10 | 55.5 |
+| C | 6x | 2.98 | 0.72 | 0.30 | 0.07 | 0.72 | 0.28 | 83 |
+
+**Read by eye (set B's 20 samples).** None is working. The samples copy the examples' form ("The sum is ...",
+"Try ...", "That works") in short, closed answers, but the numbers are mostly not the puzzle's and most sums are
+wrong.
+- The closest is B19 (7, 20, 18, 6, target 39). Its sum of all four is right (49) and so is "close, but not 39".
+  It then brings in a 3 that is not in the puzzle and says "That works" for 114.
+- B6, B14 and B16 get the four-number sum wrong (58 for 54, 62 for 66, 57 for 49). B20's steps are right, but
+  none of them uses the puzzle's numbers.
+
+**Verdict: no, not partial.** The 6x rule (LOG 11-24): set B has 0 of 20 by eye (yes needs 10, partial 5), a
+chain rate of 0.07 (partial needs 0.10, yes 0.5) and step accuracy of 0.51 (yes needs 0.7).
+
+What 6x gained over 3x:
+- format on B: well-formed 0.745 against 0.17, with shorter answers;
+- GSM8K: grounded chains 0.30 against 0.10 and solved 0.07 against 0.01.
+
+Countdown working itself has not moved (chain rate 0.05 to 0.07).
+
+**Next, by the search rule: 12x** (about 1.3B parameters) on the 11-28 (H200) or 12-09 box. It is planned with
+that box's queue on 11-27: tokens a parameter and the time a box gives, against the screens it would displace. The
+6x box watcher is stopped (LOG 11-25 17:5x), so nothing else runs for 6x.

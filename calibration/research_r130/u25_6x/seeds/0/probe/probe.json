@@ -1,0 +1,53 @@
+{
+ "model": "/home/zjason/orcd/pool/rlvr-ckpts/calibration/research_r130/u25_6x/seeds/0/pretrained",
+ "gpu": "NVIDIA B200",
+ "settings": {
+  "out_dir": "calibration/research_r130/u25_6x/seeds/0/probe",
+  "sets": "A,B,C",
+  "dev": "data/ladder_v3_dev.jsonl",
+  "puzzles": 200,
+  "samples": 4,
+  "temperature": 1.0,
+  "max_new": 256,
+  "gsm8k": "/home/zjason/orcd/pool/data/gsm8k/train.jsonl",
+  "questions": 100,
+  "context": 1024,
+  "batch": 200,
+  "seed": 0,
+  "show": 20
+ },
+ "A": {
+  "samples": 800,
+  "steps_per_sample": 1.33875,
+  "step_accuracy": 0.6125116713352008,
+  "grounded_chain_rate": 0.0225,
+  "solve_rate": 0.0,
+  "well_formed_rate": 0.015,
+  "median_tokens": 255.0,
+  "loop_rate": 0.0775,
+  "seconds": 40.58949933599797
+ },
+ "B": {
+  "samples": 800,
+  "steps_per_sample": 3.2075,
+  "step_accuracy": 0.5116913484021823,
+  "grounded_chain_rate": 0.07375,
+  "solve_rate": 0.00125,
+  "well_formed_rate": 0.745,
+  "median_tokens": 97.0,
+  "loop_rate": 0.035,
+  "seconds": 37.55911420300254
+ },
+ "C_skipped_for_length": 0,
+ "C": {
+  "samples": 100,
+  "steps_per_sample": 2.98,
+  "step_accuracy": 0.7248322147651006,
+  "grounded_chain_rate": 0.3,
+  "solve_rate": 0.07,
+  "well_formed_rate": 0.72,
+  "median_tokens": 83.0,
+  "loop_rate": 0.28,
+  "seconds": 16.52249349199701
+ }
+}
