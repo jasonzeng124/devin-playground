@@ -12535,3 +12535,29 @@ identical, then an ABBA timing run on a B200.
 - The two controls (mean 0.2575) sit a little under the plan's 0.27 to 0.29 for an H100. They are within one
   seed's spread of r101's B200 native seeds (0.283 to 0.303 at 35,000 to 45,000 steps) given about 27,000 steps here.
 - The u25_6x item's pretraining was read at 11-25 13:11; its probe is the next item to read from the pull.
+
+## 2026-11-25 17:41 EST: r85's entropy floor closes at five pairs (seeds 3 and 4 both behind the control); the U25 6x probe moves to Engaging (INBOX 1465419)
+
+**r85, seeds 3 and 4 (11-25 box, 467 steps, final = kept dev).** All four items ended ok at about 22:30Z.
+
+| seed | `a007_ctl_h100m30` | `a007_ent15_h100m30` | difference |
+|---|---|---|---|
+| 3 | 0.4700 (step 450) | 0.4100 (step 450) | -0.0600 |
+| 4 | 0.4467 (step 400) | 0.4133 (step 467) | -0.0333 |
+
+- With seeds 0 to 2 (LOG 11-19 05:26) the five pairs are +0.0133, +0.0400, +0.0133, -0.0600 and -0.0333: mean
+  -0.0053, SE 0.0181 (by script). Control mean 0.4363 (sd 0.0260), `ent15` 0.4310 (sd 0.0186).
+- Seeds 0 to 2 ran on the 11-18 box and 3 and 4 on the 11-25 box. The runs are fixed at 467 steps, so the box's
+  speed does not enter, and each pair ran on the same box.
+- The three-pair sign does not hold. The entropy floor is closed and does not go into the next track A arm. The
+  later evaluations agree: seeds 3 and 4 of `ent15` trail their controls from step 300 on (0.395 and 0.403 at
+  step 400, against 0.453 and 0.447).
+- The control's five-seed sd at this setting is 0.026. Track A arms on the H100 need about 0.03 to be seen at
+  five pairs, and A's line is 0.459.
+
+**U25's 6x probe (INBOX 1465419).** It never got a box GPU: the queue gives each freed GPU its next item at
+once. The weights (1.3 GB, without the resume state) were copied from the bucket to
+`~/orcd/pool/rlvr-ckpts/calibration/research_r130/u25_6x/seeds/0/pretrained`. Normal job 30518468 runs
+`probe_reasoning.py` with its defaults (batch 200, as at 3x), first asking for an H200 and since 17:40 for any
+GPU. Worker 30404786, pending on unavailable B200 nodes, is held until the probe ends, to stay at six GPUs. The
+box watcher was stopped at 22:20Z so that it cannot start a second probe.
