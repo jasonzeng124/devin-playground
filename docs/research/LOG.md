@@ -12904,3 +12904,48 @@ on minus off, t_update ms, by seed: -89 -110 -84 -62  mean -86
 
 Files: `calibration/research_r140/<arm>/seeds/<n>/` (profile.json, run/config.json, run/train_log.jsonl);
 `calibration/research_r108/d007rl_{ctl,hard2x}/seeds/3/` (config.json, eval_log.jsonl, result.json, train_log.jsonl).
+
+## 2026-11-26 04:35 EST: r141 read: update_capture with compile_update is faster on the step but fills the 80 GB H100 (one OOM in four); r142: --ddp-overlap +1.5 to +2.0 %
+
+- **r141** (`scripts/research/r141_box_capcomp.sh`): update_capture on against off, both with compile_update and
+  every other new-config option, r140's setup on four idle H100s of the 11-25 box at the same time, two rounds
+  with the arms swapping GPUs. Medians over steps 100-299 by script (`peak GB` is the largest gpu_mem_gb logged):
+
+| round | arm | seed | GPU | step ms | t_sample | t_update | fwd_body | bwd | peak GB | steps 2-300 s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | cap_on | 0 | 1 | 860 | 465 | 341 | 80 | 126 | 78.9 | 373 |
+| 1 | cap_off | 0 | 2 | 878 | 373 | 461 | 154 | 161 | 66.2 | 368 |
+| 1 | cap_on | 1 | 6 | 639 | 294 | 277 | 61 | 112 | 79.0 | 330 |
+| 1 | cap_off | 1 | 7 | 709 | 283 | 433 | 147 | 154 | 66.2 | 322 |
+| 2 | cap_on | 2 | 2 | 728 | 384 | 288 | 63 | 118 | 79.0 | 343 |
+| 2 | cap_off | 2 | 1 | 935 | 423 | 491 | 156 | 168 | 66.5 | 395 |
+| 2 | cap_on | 3 | 7 | OOM at capture | | | | | | |
+| 2 | cap_off | 3 | 6 | 687 | 260 | 434 | 150 | 154 | 66.3 | 330 |
+
+on minus off, step ms, by seed: -18 -71 -207
+
+- cap_on seed 3 (round 2, GPU 7) ran out of memory in the backward graph's capture_end at step 9. The other three
+  ran at 78.9-79.0 GB. So on the 80 GB H100 the capture does not fit reliably, and it stays off there.
+- Where it ran, the update falls by 120 to 203 ms (t_update 277-341 against 433-491) and the step by 18 to 207 ms.
+  t_sample is mixed (+92, +11, -39). The wall of steps 2-300 includes the captures and is not lower in round 1
+  (373 vs 368 s, 330 vs 322 s); in round 2 it is 343 vs 395 s. Over a 17,400 s screen the captures are paid once,
+  so the step median is the number that matters, but an OOM loses the whole seed.
+- So: **update_capture stays off on the H100.** On the 141 GB H200 (11-28 box) and the B200 it has the room; r135
+  (B200, job 30541677) is still the check there, and the 11-28 plan gets an H200 version of this pair before it is
+  put in that box's configs.
+
+- **r142** (`scripts/research/r142_box_ddpov.sh`): --ddp-overlap's GPU benchmark (LOG 11-25 15:30). Two 2-GPU arms
+  at the same time on the box's other four H100s (GPUs 0,3 and 4,5), U25's check layout (D 007's shape, 131,072
+  tokens a step, 1,000 steps), two rounds with the pairs swapped. The first try failed at NCCL setup (NVLink SHARP
+  multicast memory, CUDA error 401), so both arms run with NCCL_NVLS_ENABLE=0. Steady tokens a second (step 500 to
+  the last row, u25_ddp_read's `_steady`), by script:
+  - round 1: ddp 643,779 (GPUs 0,3), overlap 656,458 (GPUs 4,5): overlap/ddp 1.0197
+  - round 2: ddp 698,563 (GPUs 4,5), overlap 709,157 (GPUs 0,3): overlap/ddp 1.0152
+  - final val loss: ddp 3.4065, 3.4047; overlap 3.4046, 3.4056.
+- Faster in both rounds, by 1.5 to 2.0 %, the val loss the same within 0.002. At D 007's size and accum 1 there is
+  little backward to hide the all_reduce behind; the share it hides grows with the model (U25's 6x). Under the
+  standing rule (CPU equivalence test, LOG 11-25 15:30; benchmark not slower) **--ddp-overlap goes on in the next
+  multi-GPU pretraining run.** No such run is queued now.
+
+Files: `calibration/research_r141/<arm>/seeds/<n>/` (profile.json, run/config.json, run/train_log.jsonl; cap_on 3
+has no profile.json); `calibration/research_r142/<arm>/round<n>/pretrain_log.jsonl`.
