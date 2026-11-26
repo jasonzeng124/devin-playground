@@ -12656,3 +12656,40 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
   23 ms on encode. **r136** (job 30558439, preemptable B200, `scripts/research/r136_draw_thread.sh`) runs r134's
   setup with two arms on one node, fast_only and fast_prefetch, 300 timed updates each. The read is the wall step,
   arm against arm. Both arms keep training the same, so by the standing rule the faster one goes into new configs.
+
+## 2026-11-25 23:13 EST: INBOX ecb6a0f: the 11-25 box refilled, r137 speed checks on its idle H100s, the step audit, no U25 12x
+
+- **Box.** sil256 closed at three pairs (LOG 22:40), and its seeds 3 and 4 had no control seeds 3 and 4 to pair
+  with, so I stopped both at about 04:09Z (their runner pids, by exact pid; both FAILED in done.txt and listed in
+  queue/retried.txt so the keeper does not put them back). In their place the box runs `d007rl_ctl` 3 and
+  `d007rl_hard2x` 3 (GPUs 0 and 4, ending about 09:10Z), so hard2x gets a fourth pair. An r108 item is 17,400 s of
+  RL plus about 20 minutes of start-up, and the other six GPUs free between 07:15Z and 08:15Z against a block end
+  of 11:30Z (reclaim likely about 11:00Z), so no further r108 seed fits; mini3 seed 3 waits for the 11-28 box with
+  its own control.
+- **r137** (`scripts/research/r137_box_speed.sh`, started on the box at about 04:13Z): it waits for the first idle H100 and
+  runs, one after another: r136's two arms (fast_only, fast_prefetch), an all-on parts profile (`allon`: the same
+  with `grammar_fast_path` on too), r135's `check_capture_compile.py`, then the two r136 arms again as seeds 1 for
+  the noise. The box checkout runs its staged commit, so this commit's `rlvr_speedrun` and `scripts/research` went
+  to the box as a separate copy over ssh. The weights are D 007 seed 0's pretrained checkpoint (the B200 runs use
+  r93's d007s0_final), so H100 times compare with H100 times only. No item starts after 10:00Z.
+- **The step audit** (the maintainer's reading: every CPU-side and serial piece, off the critical path or onto the
+  GPU). r134's medians on the B200 (ms), and where each goes:
+  - draw (77 -> 0.1 with the thread): done; r136/r137 decide thread or not.
+  - s_encode (8, 31.5 with the thread): the prompts' tokenization for the batch. It depends on the drawn puzzles
+    only, not on the weights, so the draw thread can tokenize the next batch too, during the update when the main
+    thread waits on the GPU. Next code item, training-neutral (identical tensors test).
+  - s_mask_cpu (85.5, inside s_generate's 127.7; `grammar_fast_path` was off): the Python grammar's allowed sets per
+    decoding step, a CPU round trip per token. `allon` measures what is left with the fast path; what is left goes
+    onto the GPU as a token-level automaton (state and transition tables, allowed = table[state]), checked equal to
+    the Python grammar over many puzzles, which also lets the whole decode loop run without a CPU round trip.
+  - s_decode and s_reward (15.4 for s_reward): batch_decode and the Python verifier per completion; they gate the
+    advantages, so they stay on the path for now; a vectorised verifier over token ids is the move if they grow.
+  - setup (14.6), replay_batch (18.8), sil (42.1) in the update: the batch assembly is CPU work that can be built
+    while the GPU samples; sil is GPU work. bwd 53.2 and fwd_body 35.2 are the GPU core; the update runs at about
+    2 % of peak (r134: 0.0205), which points to launches and small kernels rather than FLOPs (not yet measured);
+    the capture and compile items (r135) go at that.
+  - logging and syncs: the per-step `.item()` reads go into one transfer at the end of the step; to count in the
+    allon profile first.
+- **U25.** No 12x (INBOX ecb6a0f); the 6x weights stay where they are. U25's answer stands at no for 3x and 6x.
+- **11-28 box.** Its queue gets a standby tail longer than the block (more r108 seeds with their controls, then
+  r129-style pairs), staged before 11-28 so the queue never runs dry.
