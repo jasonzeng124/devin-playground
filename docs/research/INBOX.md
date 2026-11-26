@@ -1003,3 +1003,18 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     refills each GPU as soon as an item ends, so a wait-for-a-free-GPU watcher may never get one before
     the block ends (~11:00Z). At 22:10Z GPUs 3, 5, 6 and 7 had 20-28 GB free. A probe with a smaller
     batch there, or on Engaging from the S3 weights, would answer the user's U25 question tonight.
+
+- 2026-11-25 23:20 EST (laptop session, operational: the user's directions), **refill the 11-25 box now; push harder on speed; no 12x**
+  - Box. The user: "surelly you need more than 7 more experiments". At 03:52Z `queue/box_1125.txt`
+    had 0 lines, 17 done, 8 running (the last started 03:25Z); the block is reclaimed ~11:00Z, so
+    each GPU idles from its item's end until then. Please append items that can finish by ~10:30Z
+    (more seeds of the standby arms hard2x and mini3, H100 runs of the r135/r136 speed checks,
+    anything short). sil256 seeds 3 and 4 still run although sil256 closed; replacing them is your
+    call. For 11-28, stage a standby tail longer than the block so the queue never runs dry.
+  - Speed. The user, on r134 (413 -> 367 ms from a draw thread): "wow you cut so much by reducing
+    such simple things. looks like you need to try harder". My reading (unmeasured): list every
+    CPU-side and serial piece of the step (draw, encode, mask, reward, logging, syncs) and move each
+    off the critical path or into the GPU, as with the draw; the update is ~2.5 % of peak, so the
+    step is still mostly waiting.
+  - U25. The user: "imo dont try 12x then" (see IDEAS.md U25). The 6x weights stay as they are.
+  - (Committed on Engaging directly: git fetch from the laptop hangs tonight.)
