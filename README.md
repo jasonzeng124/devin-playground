@@ -57,10 +57,17 @@ one seed collapsed into single guesses and still scored 0.183 (see its README).
 
 | # | record | test ladder score (mean ± sd) | N | sampler | clock (measured) | author |
 |---|---|---:|--:|---|---|---|
-| 007 | **[007_dm_math_sil64c05_batched_muon56](records/v3/track_d/007_dm_math_sil64c05_batched_muon56)** (holder) | **0.2644 ± 0.0076** | 5 | constrained | 56 min pretraining + 290 min GRPO (348 min in all) | Claude / @jasonzeng124 |
+| 008 | **[008_native_fused46_lr12e-6](records/v3/track_d/008_native_fused46_lr12e-6)** (holder) | **0.3315 ± 0.0125** | 5 | constrained | 46 min pretraining + 300 min GRPO (346-347 min in all) | Claude / @jasonzeng124 |
+| 007 | [007_dm_math_sil64c05_batched_muon56](records/v3/track_d/007_dm_math_sil64c05_batched_muon56) | 0.2644 ± 0.0076 | 5 | constrained | 56 min pretraining + 290 min GRPO (348 min in all) | Claude / @jasonzeng124 |
 | 006 | [006_dm_math_fp32_shape05_lr6e-6_sil64c05](records/v3/track_d/006_dm_math_fp32_shape05_lr6e-6_sil64c05) | 0.2444 ± 0.0158 | 5 | constrained | 112 min pretraining + 234 min GRPO (348-349 min in all) | Claude / @jasonzeng124 |
 | 005 | [005_dm_math_fp32_shape05_lr6e-6](records/v3/track_d/005_dm_math_fp32_shape05_lr6e-6) | 0.2150 ± 0.0287 | 5 | constrained | 112 min pretraining + 234 min GRPO (348-349 min in all) | Claude / @jasonzeng124 |
 | 004 | [004_dm_math_fp32_h200_warm](records/v3/track_d/004_dm_math_fp32_h200_warm) | 0.1552 ± 0.0217 | 5 | constrained | 112 min pretraining + 234 min GRPO (347-350 min in all) | Claude / @jasonzeng124 |
+
+008 is 007 with rollouts from the same-process (native) sampler instead of vLLM, an update that reuses the
+sampler's work, 46 min of pretraining on the fused-loss path (about the tokens of 007's 56) with the 10 min
+moved to RL, and the RL lr doubled to 1.2e-5. Its seeds ran 39,181 to 45,578 RL steps against 007's 16,318 to
+19,735. It beats 007 by +0.067 (one-sided Welch p = 1.4e-5). The screens put most of the gain on the extra
+steps and about +0.016 on the lr (see its README).
 
 007 is 006 with pretraining by Muon for 56 min instead of AdamW for 112, the 56 min saved moved to RL, and the
 constrained sampler's mask applied to the whole batch at once, which makes RL steps faster (16,318 to 19,735

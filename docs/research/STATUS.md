@@ -135,7 +135,7 @@ in their README. Hindsight relabelling stays out of records and promotion screen
 
 The H100 board closed on 10-24 (A 001 0.2481; D 002 0.1512 ± 0.0202).
 
-Promotion lines (the holder's dev mean + 0.03): **A 0.459 (kept dev, A 007's 0.429), D 0.281 (D 007's 0.251)**.
+Promotion lines (the holder's dev mean + 0.03): **A 0.459 (kept dev, A 007's 0.429), D 0.341 (D 008's 0.311; D 008 became the holder on 11-26)**.
 Three-seed form: every seed at or above the line, or +0.03 over its paired gate-screen seed, none collapsed. Five-seed
 form: mean at or above the line, at least 4 of 5 seeds above the holder's dev mean, at most one collapsed. The gating
 screen runs on the H200.

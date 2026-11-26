@@ -12708,3 +12708,17 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
   r137. If it is not slower, prefetch_encode goes on in new configs with the other three.
 - Box at 04:12Z: 17 items done, 2 FAILED (sil256 3 and 4, the two taken off for ctl 3 and hard2x 3); r137 still waits
   for an idle GPU.
+
+## 2026-11-26 02:40 EST: D 008 is the new track D holder (test 0.3315 ± 0.0125 against D 007's 0.2644, p = 1.4e-5); D's line is now 0.341
+
+- **Seed 3** (30132625, node4803, started 11-26 01:00Z, its fifth attempt): dev 0.3200, test (confirm_v3.json
+  ladder_score) 0.3456, 42,701 RL steps, clock 20,794 s of 21,600. With it all five seeds are in.
+- **Five seeds (by script):** test 0.3188 / 0.3383 / 0.3176 / 0.3456 / 0.3371, mean 0.3315, sd 0.0125; D 007's
+  0.2644 ± 0.0076. Paired by seed +0.0582 / +0.0845 / +0.0530 / +0.0730 / +0.0667. Dev mean 0.3113, pass@16 mean
+  0.3960. `scripts/validate_record_v3.py ... --compare-to` D 007: Welch t = 10.24, df 6.6, one-sided p = 1.4e-5, new
+  record. Every seed 346.5-346.6 min of 360.
+- **Preemptions:** nine partial attempts (seed 1 four, seed 2 one, seed 3 four), each in `extra/` with a note.txt;
+  none reached the test ladder, and each seed counts once with its complete run.
+- **Committed:** the README (with where the gain comes from: mostly the steps of the native stack, about +0.016 from
+  the lr), the seed files, the partials and `warm_start.log`; the D 008 row heads the README leaderboard.
+- **D's promotion line** is now D 008's dev mean + 0.03 = 0.341.
