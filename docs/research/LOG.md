@@ -12949,3 +12949,7 @@ on minus off, step ms, by seed: -18 -71 -207
 
 Files: `calibration/research_r141/<arm>/seeds/<n>/` (profile.json, run/config.json, run/train_log.jsonl; cap_on 3
 has no profile.json); `calibration/research_r142/<arm>/round<n>/pretrain_log.jsonl`.
+
+## 2026-11-26 06:05 EST: the 11-25 box has ended
+
+ssh to the box timed out at 11:03Z (06:03 EST), so it was gone before the block's planned end at 11:30Z. A last S3 pull at 11:05Z added no files. Every box result (r108's fourth pair, r137-r142) was fetched and committed before then, and the box had been idle since about 09:45Z, so nothing was lost. On Engaging, five jobs are still pending on Priority (three rlvr-packed, two rlvr-prep). Next: re-plan the 11-28 H200 box (docs/research/box_1128.md) on 11-27.
