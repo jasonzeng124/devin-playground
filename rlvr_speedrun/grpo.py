@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -94,6 +95,9 @@ class GRPOConfig:
     # draw the next step's puzzles on a background thread while this step runs, so the draw leaves the step's wall
     # time (INBOX 11-25 12:05); the same puzzles in the same order, and the mix rng is saved as without it
     prefetch_puzzle_draw: bool = False
+    # with prefetch_puzzle_draw: the draw thread also tokenizes the next step's prompts (this rank's shard, on its own
+    # copy of the tokenizer), so the prompts' encode leaves the step too; the same tensors (LOG 2026-11-25 23:13)
+    prefetch_encode: bool = False
     adv_norm: str = "std"
     # multiplies the positive advantages (W-REINFORCE, Zhu et al. 2025): below 1 damps the push toward sampled
     # solutions, which narrows the policy, and keeps the push away from failures; 1 = unchanged
@@ -592,10 +596,14 @@ def _wants_sampler_logprobs(config: GRPOConfig) -> bool:
 
 
 def _sample_batch(model, tokenizer, puzzles, config: GRPOConfig, device: torch.device, caches: StaticCachePool | None = None,
-                  parts: dict | None = None):
+                  parts: dict | None = None, encoded_ahead: tuple | None = None):
     """`parts` (time_update_parts): sampling's part times go to t_part_s_* (`_lap`), and the constrained vLLM
-    processor's CPU time to t_part_s_mask_cpu (inside t_part_s_generate, not added to the sum)."""
-    encoded, prefix_len = _encode_prompts(tokenizer, puzzles, config, device)
+    processor's CPU time to t_part_s_mask_cpu (inside t_part_s_generate, not added to the sum). `encoded_ahead`
+    (prefetch_encode): `_encode_prompts`' result for these puzzles, made on the CPU by the draw thread."""
+    if encoded_ahead is None:
+        encoded, prefix_len = _encode_prompts(tokenizer, puzzles, config, device)
+    else:
+        encoded, prefix_len = {k: v.to(device) for k, v in encoded_ahead[0].items()}, encoded_ahead[1]
     _lap(parts, "s_encode", device)
     sampler_lp = None  # per completion token, the sampler's log-prob (with log_mismatch / tis_cap)
     if _is_vllm(caches):
@@ -1406,6 +1414,7 @@ def grpo_step(
     dist: Dist = SINGLE,
     replay: _Replay | None = None,
     lm: _LMBatch | None = None,
+    encoded_ahead: tuple | None = None,
 ) -> dict:
     """One GRPO step on `puzzles` (this rank's shard of the global prompt batch). With `lm` the step also
     trains on those pretraining windows (`GRPOConfig.lm_rows`). With `replay` (self-imitation)
@@ -1414,7 +1423,7 @@ def grpo_step(
     t0 = _now(device)
     parts = {"_t": t0} if config.time_update_parts else None
     generated, attention, completions, expanded, rewards, prompt_width, prefix_len, malformed, sampler_lp, correct = _sample_batch(
-        model, tokenizer, puzzles, config, device, caches, parts
+        model, tokenizer, puzzles, config, device, caches, parts, encoded_ahead
     )
     t_sample = _now(device) - t0
     sampler_allowed = caches.last_allowed if config.reuse_sampler_allowed else None  # per generated row
@@ -1745,10 +1754,13 @@ def _draw_puzzles(config: GRPOConfig, step: int, rng: random.Random, stream, eas
 class _DrawAhead:
     """prefetch_puzzle_draw: one background thread draws step s + 1's puzzles while step s runs. The thread owns
     the streams and its own copy of the mix rng; `get` returns a step's puzzles and the mix rng's state after them,
-    which the caller sets on its mix rng, so saved states (and resumes) are as without the thread."""
+    which the caller sets on its mix rng, so saved states (and resumes) are as without the thread. With `tokenizer`
+    (prefetch_encode) it also returns `_encode_prompts`' result for `dist.shard(puzzles)` on the CPU, else None."""
 
-    def __init__(self, config: GRPOConfig, mix_rng: random.Random, stream, easy_streams, first_step: int):
+    def __init__(self, config: GRPOConfig, mix_rng: random.Random, stream, easy_streams, first_step: int,
+                 tokenizer=None, dist: Dist | None = None):
         self.config, self.stream, self.easy_streams = config, stream, easy_streams
+        self.tokenizer, self.dist = tokenizer, dist or SINGLE
         self.rng = random.Random()
         self.rng.setstate(mix_rng.getstate())
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="draw")
@@ -1757,15 +1769,19 @@ class _DrawAhead:
 
     def _draw(self, step: int):
         puzzles = _draw_puzzles(self.config, step, self.rng, self.stream, self.easy_streams)
-        return puzzles, self.rng.getstate()
+        encoded = None
+        if self.tokenizer is not None:
+            encoded = _encode_prompts(self.tokenizer, self.dist.shard(puzzles), self.config, torch.device("cpu"))
+        return puzzles, self.rng.getstate(), encoded
 
     def get(self, step: int):
+        """(puzzles, the mix rng's state after them, the encoded shard or None)."""
         assert step == self.next_step, (step, self.next_step)
-        puzzles, state = self.future.result()
+        out = self.future.result()
         self.next_step = step + 1
         if step < self.config.max_steps:
             self.future = self.pool.submit(self._draw, step + 1)
-        return puzzles, state
+        return out
 
     def close(self):
         self.pool.shutdown(wait=True, cancel_futures=True)
@@ -1958,12 +1974,17 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
             engine.sync(model)
     last_save = time.perf_counter() - start - eval_s
     last_entropy = None  # the previous step's logged entropy, for entropy_target
-    ahead = _DrawAhead(config, mix_rng, stream, easy_streams, first_step) if config.prefetch_puzzle_draw else None
+    assert config.prefetch_puzzle_draw or not config.prefetch_encode, "prefetch_encode needs prefetch_puzzle_draw"
+    ahead = None
+    if config.prefetch_puzzle_draw:  # with prefetch_encode the thread tokenizes on a copy (no shared tokenizer state)
+        ahead = _DrawAhead(config, mix_rng, stream, easy_streams, first_step,
+                           copy.deepcopy(tokenizer) if config.prefetch_encode else None, dist)
     try:
         for step in range(first_step, config.max_steps + 1):
             draw_start = time.perf_counter()
+            encoded_ahead = None
             if ahead is not None:
-                puzzles, mix_state = ahead.get(step)
+                puzzles, mix_state, encoded_ahead = ahead.get(step)
                 mix_rng.setstate(mix_state)
             else:
                 puzzles = _draw_puzzles(config, step, mix_rng, stream, easy_streams)
@@ -1977,7 +1998,8 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
             if config.entropy_coef > 0 and config.entropy_target > 0 and not (last_entropy is not None and last_entropy < config.entropy_target):
                 step_config = replace(step_config, entropy_coef=0.0)
             lm = None if lm_data is None else _lm_batch(lm_data, config, step, model.get_input_embeddings().num_embeddings, device)
-            info = grpo_step(model, ref_model, tokenizer, dist.shard(puzzles), step_config, optimizer, device, caches, dist, replay, lm)
+            info = grpo_step(model, ref_model, tokenizer, dist.shard(puzzles), step_config, optimizer, device, caches, dist, replay, lm,
+                             encoded_ahead)
             last_entropy = info["entropy"]
             if config.entropy_coef > 0:
                 info["entropy_coef"] = step_config.entropy_coef

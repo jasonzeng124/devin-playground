@@ -12693,3 +12693,18 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
 - **U25.** No 12x (INBOX ecb6a0f); the 6x weights stay where they are. U25's answer stands at no for 3x and 6x.
 - **11-28 box.** Its queue gets a standby tail longer than the block (more r108 seeds with their controls, then
   r129-style pairs), staged before 11-28 so the queue never runs dry.
+
+## 2026-11-25 23:22 EST: prefetch_encode (the audit's first move) and r138, its benchmark on the 11-25 box
+
+- **prefetch_encode** (new option, off by default; needs prefetch_puzzle_draw): the draw thread also tokenizes the
+  next step's prompts (this rank's shard, on its own deep copy of the tokenizer) and the step takes the CPU tensors,
+  so s_encode (31.5 ms on r134's B200 profile with the thread running, 8 without) leaves the step. It changes nothing
+  in training: tests/test_grpo.py checks that the encoded tensors equal `_encode_prompts` on the shard (one rank and
+  rank 1 of 2) and that a run's puzzles and logged losses are the same with it on and off. The real D 007 tokenizer
+  deep-copies and the copy encodes the same ids. Ruff and pytest (235) pass.
+- **r138** (scripts/research/r138_box_encode.sh): the quick benchmark the standing rule asks for, on a second idle
+  H100 of the 11-25 box after r137 has taken its own GPU; r137's allon setup with prefetch_encode off and on, seeds 0
+  and 1 alternating, read as the median wall_s step over steps 100-299 and s_encode. Code copied to the box as for
+  r137. If it is not slower, prefetch_encode goes on in new configs with the other three.
+- Box at 04:12Z: 17 items done, 2 FAILED (sil256 3 and 4, the two taken off for ctl 3 and hard2x 3); r137 still waits
+  for an idle GPU.

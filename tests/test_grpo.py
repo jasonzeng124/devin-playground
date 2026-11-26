@@ -1642,11 +1642,71 @@ def test_prefetch_puzzle_draw_matches_inline_draw():
         stream, easy = _train_streams(config)
         ahead = _DrawAhead(config, rng, stream, easy, 3)
         try:
-            got = [ahead.get(step) for step in range(3, 10)]
+            got = [ahead.get(step)[:2] for step in range(3, 10)]
         finally:
             ahead.close()
         assert got == inline
         assert any(p != q for p, q in zip(got[0][0], got[-1][0]))
+
+
+def test_prefetch_encode_matches_inline_encode():
+    """prefetch_encode: the draw thread's encoded prompts (on its tokenizer copy, on the CPU) equal `_encode_prompts`
+    on the step's shard of the same puzzles, for one rank and for rank 1 of 2."""
+    import random as _random
+
+    class Rank1Of2:
+        def shard(self, items):
+            return items[1::2]
+
+    tokenizer = TinyTokenizer()
+    for dist in (grpo.SINGLE, Rank1Of2()):
+        config = GRPOConfig(train_mix="ladder", prompts_per_step=6, max_steps=5, fast_puzzle_draw=True,
+                            prefetch_puzzle_draw=True, prefetch_encode=True, pad_to_multiple=8)
+        stream, easy = grpo._train_streams(config)
+        ahead = grpo._DrawAhead(config, _random.Random(config.seed), stream, easy, 1, copy.deepcopy(tokenizer), dist)
+        try:
+            got = [ahead.get(step) for step in range(1, 6)]
+        finally:
+            ahead.close()
+        for puzzles, _, (encoded, prefix_len) in got:
+            want, want_prefix = grpo._encode_prompts(tokenizer, dist.shard(puzzles), config, torch.device("cpu"))
+            assert prefix_len == want_prefix
+            assert encoded.keys() == want.keys()
+            assert all(torch.equal(encoded[k], want[k]) for k in want)
+        assert got[0][2][0]["input_ids"].shape[0] == len(dist.shard(got[0][0]))
+
+
+def test_run_prefetch_encode_gives_the_same_steps(monkeypatch, tmp_path):
+    """run with prefetch_encode: the same puzzles and the same logged losses as without it, and each step gets the
+    encoding the step would have made itself."""
+    _, tokenizer, _ = _patch_tiny_training(monkeypatch, tmp_path)
+    real_step = grpo.grpo_step
+
+    def logged(encode):
+        name = "on" if encode else "off"
+        config = GRPOConfig(model="tiny", group_size=2, prompts_per_step=3, max_new_tokens=4, max_steps=4, eval_every=100,
+                            eval_limit=1, kl_coef=0.0, no_save=True, curriculum_steps=50, prefetch_puzzle_draw=True,
+                            prefetch_encode=encode, out_dir=str(tmp_path / name))
+        seen = []
+
+        def step(*args, **kwargs):
+            ahead = args[11]
+            assert (ahead is not None) == encode
+            if ahead is not None:
+                want, prefix_len = grpo._encode_prompts(tokenizer, args[3], args[4], torch.device("cpu"))
+                assert ahead[1] == prefix_len and all(torch.equal(ahead[0][k], want[k]) for k in want)
+            seen.append(list(args[3]))
+            return real_step(*args, **kwargs)
+
+        monkeypatch.setattr(grpo, "grpo_step", step)
+        torch.manual_seed(0)
+        run(config)
+        rows = [json.loads(line) for line in open(tmp_path / name / "train_log.jsonl")]
+        return seen, [r.get("loss") for r in rows]
+
+    (off_seen, off_loss), (on_seen, on_loss) = logged(False), logged(True)
+    assert len(off_seen) == 4 and on_seen == off_seen
+    assert on_loss == off_loss
 
 
 def test_run_prefetch_puzzle_draw_gives_the_same_steps_and_resumes(monkeypatch, tmp_path):
