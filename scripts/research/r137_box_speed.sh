@@ -40,7 +40,7 @@ while [[ -z $gpu ]]; do
   first=$(idle | head -1)
   if [[ -n $first ]]; then
     sleep 120
-    idle | grep -qx "$first" && gpu=$first
+    grep -qx "$first" <<<"$(idle)" && gpu=$first  # not idle | grep -q: under pipefail, SIGPIPE fails it
   else
     sleep 300
   fi

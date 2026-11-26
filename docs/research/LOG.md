@@ -12722,3 +12722,11 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
 - **Committed:** the README (with where the gain comes from: mostly the steps of the native stack, about +0.016 from
   the lr), the seed files, the partials and `warm_start.log`; the D 008 row heads the README leaderboard.
 - **D's promotion line** is now D 008's dev mean + 0.03 = 0.341.
+
+## 2026-11-26 02:43 EST: r137/r138 had not started on the 11-25 box; fixed the idle confirm and relaunched
+
+- **Why:** both scripts confirmed a GPU with `idle | grep -qx "$first"` under `set -o pipefail`. With GPUs 3, 5, 6 and 7
+  idle, `grep -q` exits on the first line, `idle` takes SIGPIPE writing the next, and the pipeline fails, so r137
+  slept and rechecked without ever starting, and r138 waited on r137's log line.
+- **Fix:** `grep -qx "$first" <<<"$(idle)"` in both. Killed the two stuck loops (my pids), copied the fixed scripts
+  into ~/speed137 and ~/speed138, and relaunched them at 07:44Z. They have until 10:00Z to start items.
