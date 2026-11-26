@@ -13033,3 +13033,31 @@ r144 (job 30593810, H200) ran.
 
 Files: `calibration/research_r144/check/check.json`, `calibration/research_r144/{cap_on,cap_off}/seeds/{0,1}/`
 (profile.json, run/config.json, run/train_log.jsonl).
+
+## 2026-11-26 11:25 EST: r145 read, compile inside capture meets its rule on 4 of 5 more H200 batches; on in new H200 configs
+
+r145 (job 30599347, node4100-c1, 15:41-15:45Z) ran r144's check with batch seeds 1-5 on an H200. With r144's seed 0
+(by script; rel = relative error of the update's gradient against the fp32 reference):
+
+| seed | rule met | captured cos / rel | compiled cos / rel | compiled vs captured cos | captured / compiled ms |
+|---|---|---|---|---|---|
+| 0 (r144) | no | 0.9945 / 0.104 | 0.9800 / 0.209 | 0.9875 | 176.7 / 131.7 |
+| 1 | yes | 0.9565 / 0.396 | 0.9903 / 0.220 | 0.9869 | 174.9 / 129.3 |
+| 2 | no | 0.8742 / 0.500 | 0.8089 / 0.634 | 0.9904 | 176.9 / 131.8 |
+| 3 | yes | 0.9907 / 0.199 | 0.9961 / 0.115 | 0.9964 | 176.4 / 131.3 |
+| 4 | yes | 0.9981 / 0.122 | 0.9991 / 0.063 | 0.9992 | 175.1 / 129.7 |
+| 5 | yes | 0.8528 / 0.588 | 0.8658 / 0.535 | 0.9948 | 178.3 / 133.4 |
+
+Mean rel over the six seeds: captured 0.318, compiled 0.296 (medians 0.298 / 0.215). All gradients finite.
+
+- **What it means.** The bf16 update's error against fp32 swings from 0.10 to 0.59 between batches on the same GPU,
+  and compiled is closer to fp32 than captured on four of six batches and further on two. Seed 0 was not typical.
+  So the gap seen between GPUs (H100 r137, B200 r135, H200 r144) was most likely batch spread too, since each of
+  those was a single batch; it is not shown to be a GPU difference. Large errors on some batches are probably
+  cancellation in a gradient whose terms nearly sum to zero, but that is not tested here.
+- **Decision:** r144's rule said most of seeds 1-5 meeting it reads seed 0 as spread, and 4 of 5 did. So **on the
+  H200, update_capture and compile_update both go on in new configs** (the update 1.34x faster inside capture,
+  r144's profile 95 ms a step with capture on). That includes the 11-28 H200 box's configs. Queued configs are not
+  changed. The H100 keeps update_capture off (r141, memory).
+
+Files: `calibration/research_r145/check_s{1..5}/check.json`.
