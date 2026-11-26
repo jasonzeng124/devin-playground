@@ -676,6 +676,42 @@ def test_update_capture_runs_the_compiled_layers(monkeypatch):
         torch._dynamo.reset()
 
 
+def test_update_capture_compiled_body_builds_masks_as_in_a_capture(monkeypatch):
+    """compile_update with update_capture (LOG 2026-11-26): the captured body's every pass (the eager warm-up as well
+    as the capture) runs transformers' mask code as a capture would (`is_tracing` true, explicit masks), so the
+    compiled layers see the same inputs in both and do not recompile inside the capture; without compile_update and
+    outside the body the mask code is untouched. Both mask paths give the same hidden states."""
+    from transformers import LlamaConfig, LlamaForCausalLM, masking_utils
+
+    seen = []
+    original = grpo._hidden
+
+    def hidden(*args):
+        seen.append(masking_utils.is_tracing())
+        return original(*args)
+
+    monkeypatch.setattr(grpo, "_hidden", hidden)
+    torch.manual_seed(3)
+    model = LlamaForCausalLM(
+        LlamaConfig(vocab_size=40, hidden_size=16, intermediate_size=32, num_hidden_layers=2, num_attention_heads=2,
+                    num_key_value_heads=2, max_position_embeddings=64, pad_token_id=0, eos_token_id=1)
+    ).eval()
+    ids = torch.randint(2, 40, (4, 12))
+    ids[:, :3] = ids[0, :3]
+    mask = torch.ones_like(ids)
+    mask[1, 9:] = 0
+    outs = []
+    for compiled in (False, True):
+        capture = grpo._UpdateCapture(model, torch.device("cpu"), 64, compiled=compiled)
+        e = capture._entry(model, ("prefix", 3, 5, 4, 12, 0, False, torch.get_autocast_dtype("cpu")), ids, mask, None, None)
+        e.ids.copy_(ids)
+        e.mask.copy_(mask)
+        outs.append(e.run())
+        assert not masking_utils.is_tracing()
+    assert seen == [False, True]
+    assert torch.allclose(outs[0], outs[1], atol=1e-5)
+
+
 def test_update_capture_refuses_a_backward_out_of_order():
     torch.manual_seed(8)
     model = _tiny_model()

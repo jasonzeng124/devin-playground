@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import json
 import math
@@ -288,6 +289,27 @@ def _mask_by_index(logits: torch.Tensor, rows: torch.Tensor, ids: torch.Tensor, 
 
 _CAPTURES: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()  # update_capture: model -> its _UpdateCapture
 _MAX_GRAPHS = 128  # update_capture: shapes past this many run eager
+
+
+@contextlib.contextmanager
+def _masks_as_captured(on: bool):
+    """compile_update with update_capture (LOG 2026-11-26): transformers' mask code counts a CUDA graph capture as
+    tracing (`masking_utils.is_tracing`), so inside a capture it builds explicit attention masks where an eager pass
+    leaves them to sdpa's is_causal (None). The eager warm-up before a capture then compiles the layers for inputs the
+    capture does not give, and the layers recompile inside the capture, which fails. With `on`, the mask code sees
+    tracing in every pass of the captured body, warm-up and capture alike; the captured graphs are the ones it built
+    before, since a capture already saw tracing."""
+    if not on:
+        yield
+        return
+    from transformers import masking_utils
+
+    old = masking_utils.is_tracing
+    masking_utils.is_tracing = lambda tensor=None: True
+    try:
+        yield
+    finally:
+        masking_utils.is_tracing = old
 
 
 def _hidden(model, input_ids, attention_mask, position_ids, start: int, prefix_len: int, groups):
@@ -1082,9 +1104,10 @@ class _UpdateCapture:
             first = torch.zeros(groups, dtype=first.dtype, device=dev)
             inverse = torch.zeros(rows, dtype=inverse.dtype, device=dev)
         ref = weakref.ref(model)  # the entry lives in _CAPTURES[model], so it must not hold the model
+        as_captured = self.compiled
 
         def run():
-            with torch.autocast(dev.type, dtype=amp_dtype, enabled=amp, cache_enabled=False):
+            with torch.autocast(dev.type, dtype=amp_dtype, enabled=amp, cache_enabled=False), _masks_as_captured(as_captured):
                 pos = (mask.long().cumsum(-1) - 1).clamp_min(0)
                 return _hidden(ref(), ids, mask, pos, start, plen, (first, inverse) if kind == "share" else None)
 

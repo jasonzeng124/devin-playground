@@ -12763,3 +12763,28 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
   constant 1.2e-5, so most of it is the higher rate D 008 already has. The part still open is the cosine against
   a constant at 1.2e-5 on D 008's base; it goes on the 11-28 box's queue with its own controls. Neither arm goes
   into a record config now.
+
+## 2026-11-26 03:26 EST: compile_update inside update_capture, why r135's check failed and the fix
+
+- Root cause. transformers 5.17's `masking_utils` counts a CUDA graph capture as tracing (`is_tracing` includes
+  `is_cuda_stream_capturing()`), so inside a capture it builds explicit attention masks, while an eager pass leaves
+  them to sdpa's is_causal (mask None). With compile_update on, the warm-up passes compiled the batch-1 prefix call
+  in `_hidden` with mask None; the capture then failed that guard, recompiled inside the capture, and inductor's
+  CPU-to-CUDA copy is not allowed there ("Cannot copy between CPU and CUDA tensors during CUDA graph capture").
+  Found on the 11-25 box with `torch.compiler.set_stance("fail_on_recompile")` around the capture in a debug copy.
+- Fix (`grpo._masks_as_captured`): with compile_update on, every pass of the captured body (warm-up and capture)
+  sees tracing, so both build the same masks and nothing recompiles. The captured graphs are the ones built before,
+  since a capture already saw tracing; with compile_update off nothing changes. Test:
+  `test_update_capture_compiled_body_builds_masks_as_in_a_capture` (the mask code sees tracing only in the compiled
+  body, is restored after, same outputs). ruff + pytest: 236 passed.
+- Check on an H100 of the 11-25 box (check_capture_compile.py, D 007 s0 weights, 128 rows x 448, the fixed code;
+  `calibration/research_r137/capcompile_fixed/check.json`):
+
+  | | grad cos vs fp32 | rel err vs fp32 | median s/update |
+  |---|---|---|---|
+  | captured | 0.99974 | 0.0226 | 0.2132 |
+  | captured + compiled | 0.99977 | 0.0215 | 0.1554 |
+
+  compiled vs captured: cos 0.99982, rel 0.0190; fallbacks 0; first call 14.7 s (one-time compile). Speedup 1.37x
+  on the captured update, rule met. r135 (30541677, still pending) reads the checkout at run time, so it now runs
+  the fixed code for the B200 benchmark; by the standing rule compile_update goes on in new configs after that.
