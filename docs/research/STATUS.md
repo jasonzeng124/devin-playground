@@ -2,9 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-26 03:29 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-26 03:56 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
 
-**D 008 is the track D holder (LOG 11-26 02:40).** Test 0.3315 ± 0.0125 over five seeds against D 007's 0.2644 (Welch p = 1.4e-5); D's promotion line is now 0.341. **Speed (LOG 11-26 03:3x/03:4x).** compile_update inside update_capture works now: transformers built different attention masks in the capture than in the warm-up; the fix gives the same masks and the H100 check shows 1.37x on the update, rule met. r135 (B200, pending) runs the fixed code. r137/r138 on the H100: grammar_fast_path costs about 0.2 s a step there (off in new configs); prefetch_encode is not slower (on in new configs).
+**D 008 is the track D holder (LOG 11-26 02:40).** Test 0.3315 ± 0.0125 over five seeds against D 007's 0.2644 (Welch p = 1.4e-5); D's promotion line is now 0.341. **Speed (LOG 11-26 03:3x/03:4x).** compile_update inside update_capture works now: transformers built different attention masks in the capture than in the warm-up; the fix gives the same masks and the H100 check shows 1.37x on the update, rule met. r135 (B200, pending) runs the fixed code. r137/r138 on the H100: prefetch_encode is not slower (on in new configs). Their 0.2 s gap for grammar_fast_path did not hold up in r139, which ran it on and off at the same time (mean +15 ms, signs mixed), so it stays on in new configs (LOG 11-26 04:0x).
 
 **U25 6x says no (LOG 11-25 18:1x).** Set B: no working by eye, chain rate 0.07, step accuracy 0.51; format and GSM8K improved over 3x. No 12x (INBOX ecb6a0f). r85's entropy floor closed at five pairs (-0.0053, SE 0.018).
 

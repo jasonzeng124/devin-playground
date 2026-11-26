@@ -12824,3 +12824,35 @@ update_capture off (80 GB). Medians over steps 100-299 (step = difference of `wa
 
 Files: `calibration/research_r137/<arm>/seeds/<n>/` and `calibration/research_r138/<arm>/seeds/<n>/` (profile.json,
 run/config.json, run/train_log.jsonl).
+
+## 2026-11-26 03:56 EST: r139 read: grammar_fast_path on and off at the same time on the H100 do not differ; it goes back on
+
+r139 ran 08:30Z-08:45Z on GPUs 1, 2, 6 and 7 of the 11-25 box: in each round two runs with it on and two with it
+off started together, and the arms swapped GPUs in round 2. Setup as r138 with prefetch_encode on. Medians over
+steps 100-299, ms; table made by script:
+
+| round | arm | seed | GPU | step ms | t_sample | s_generate | s_mask_cpu | t_update | update tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | gfp_on | 0 | 1 | 911 | 355 | 316 | 169 | 528 | 12292 |
+| 1 | gfp_on | 1 | 6 | 840 | 311 | 273 | 146 | 519 | 13039 |
+| 1 | gfp_off | 0 | 2 | 848 | 309 | 273 | 191 | 530 | 12544 |
+| 1 | gfp_off | 1 | 7 | 905 | 334 | 294 | 203 | 551 | 13453 |
+| 2 | gfp_on | 2 | 2 | 1045 | 461 | 421 | 208 | 617 | 13118 |
+| 2 | gfp_on | 3 | 7 | 914 | 338 | 300 | 151 | 537 | 12524 |
+| 2 | gfp_off | 2 | 1 | 952 | 368 | 327 | 223 | 562 | 12676 |
+| 2 | gfp_off | 3 | 6 | 947 | 392 | 354 | 240 | 535 | 13267 |
+
+on minus off, step ms, by seed: +63 -65 +93 -34  mean +15
+
+- On minus off by seed: +63, -65, +93, -34 ms a step (mean +15), against a spread of 840-1045 ms among runs of
+  one arm. s_mask_cpu is lower with it on in every pair (-22 to -89 ms), as in r131.
+- So the 0.2 s gap in r137/r138 (LOG 03:4x) was not grammar_fast_path. Those comparisons were run against run on
+  different GPUs and with one or two other profiles on the box, and the runs with it on happened to be r138's GPU 5
+  and the 08:04Z window. I read them as an effect too soon.
+- **grammar_fast_path goes back on in new configs** (the standing rule: same masks, and its benchmark is not slower).
+  The 03:4x line "off in new configs" is withdrawn. New configs: fast_puzzle_draw, prefetch_puzzle_draw,
+  prefetch_encode and grammar_fast_path on; compile_update after r135.
+- With four profiles on one box at a time the step medians spread by 20 %, so the box's speed checks are read
+  only within a round, arm against arm.
+
+Files: `calibration/research_r139/<arm>/seeds/<n>/` (profile.json, run/config.json, run/train_log.jsonl).
