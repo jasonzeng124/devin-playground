@@ -12600,3 +12600,25 @@ Countdown working itself has not moved (chain rate 0.05 to 0.07).
 **Next, by the search rule: 12x** (about 1.3B parameters) on the 11-28 (H200) or 12-09 box. It is planned with
 that box's queue on 11-27: tokens a parameter and the time a box gives, against the screens it would displace. The
 6x box watcher is stopped (LOG 11-25 17:5x), so nothing else runs for 6x.
+
+## 2026-11-25 21:45 EST: 11-25 box, r108's second round (ctl 2, sil256 1 and 2, mini3 1): sil256 closes at three pairs, mini3 at -0.005 over two
+
+- Pulled from the box (done list: r108 d007rl_sil256 1, mini3 1, ctl 2, sil256 2, all ok; 13 ok, 0 failed). Still
+  running: g32p16 0 and 1, hard2x 0 and 1, lr12cos 0 and 1, mini3 2; four lines left in box_1125.
+- r108, 17,400 s on one H100 each, dev ladder (n 600), final pass rate and steps:
+
+| arm | seed | final dev | steps |
+|---|---|---|---|
+| ctl | 2 | 0.2650 | 25,786 |
+| sil256 | 1 | 0.2500 | 18,817 |
+| sil256 | 2 | 0.2683 | 20,744 |
+| mini3 | 1 | 0.2550 | 29,166 |
+
+- Pairs at the final (by script). sil256: +0.0033, -0.0233, +0.0033, mean -0.0056 (SE 0.0089). mini3: +0.0083,
+  -0.0183, mean -0.0050 (SE 0.0133); seed 2 is running. Control mean over three seeds 0.2600.
+- At matched steps (mean of the arm's last three evals against the control's last three at or below the same step):
+  sil256 0.2528 vs 0.2294, 0.2478 vs 0.2328, 0.2656 vs 0.2700; mini3 0.2533 vs 0.2417 and 0.2550 vs 0.2728 (mini3
+  seed 1 ran more steps than its control, so its matched read is the control's last evals).
+- sil256 is closed for this setting: it buys a little per step on two of three seeds but costs about 27 % of the
+  steps in a fixed wall time, and the finals do not move (plan range -0.05 to +0.04). It does not go into a record
+  config. mini3 waits for seed 2; on two pairs it is inside its plan range (-0.01 to +0.03) only at the low end.
