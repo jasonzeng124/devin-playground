@@ -12788,3 +12788,39 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
   compiled vs captured: cos 0.99982, rel 0.0190; fallbacks 0; first call 14.7 s (one-time compile). Speedup 1.37x
   on the captured update, rule met. r135 (30541677, still pending) reads the checkout at run time, so it now runs
   the fixed code for the B200 benchmark; by the standing rule compile_update goes on in new configs after that.
+
+## 2026-11-26 03:28 EST: r137/r138 read (H100 speed checks on the 11-25 box): grammar_fast_path is slower here, prefetch_encode is not
+
+Both ran 07:51Z-08:26Z on GPUs 3 (r137) and 5 (r138) of the 11-25 box, side by side and beside two r108 screens,
+so runs in the same time window share the same CPU load. r106's profile shape, D 007 s0 weights, 300 timed updates,
+update_capture off (80 GB). Medians over steps 100-299 (step = difference of `wall_s`), ms; table made by script:
+
+| run | start Z | prefetch draw | grammar_fast_path | prefetch_encode | step ms | t_sample | s_generate | s_mask_cpu | s_encode | t_update |
+|---|---|---|---|---|---|---|---|---|---|---|
+| r137 fast_only 0 | 07:51 | off | off | off | 949 | 363 | 332 | 214 | 8.8 | 592 |
+| r138 pre_noenc 0 | 07:56 | on | on | off | 1056 | 438 | 383 | 206 | 26.1 | 607 |
+| r137 fast_prefetch 0 | 07:58 | on | off | off | 795 | 284 | 235 | 165 | 25.1 | 508 |
+| r138 pre_enc 0 | 08:04 | on | on | on | 1069 | 464 | 425 | 225 | 15.4 | 616 |
+| r137 allon 0 | 08:04 | on | on | off | 1009 | 413 | 365 | 193 | 27.4 | 558 |
+| r138 pre_enc 1 | 08:11 | on | on | on | 976 | 387 | 349 | 165 | 15.4 | 599 |
+| r137 fast_only 1 | 08:13 | off | off | off | 932 | 358 | 326 | 220 | 8.8 | 539 |
+| r138 pre_noenc 1 | 08:19 | on | on | off | 1055 | 476 | 426 | 221 | 28.1 | 606 |
+| r137 fast_prefetch 1 | 08:20 | on | off | off | 848 | 305 | 259 | 173 | 25.1 | 523 |
+
+- **grammar_fast_path costs about 0.2 s a step on this H100.** Runs started together differ only in it:
+  pre_noenc 0 against fast_prefetch 0 is +261 ms, pre_noenc 1 against fast_prefetch 1 is +207 ms, and all five runs
+  with it on (976-1069) are slower than all four with it off (795-949). The extra is in s_generate (+150 to +170 ms)
+  and t_update (+80 to +100 ms), not in s_mask_cpu, so it is not the mask's own host time; I have not found the
+  cause. On the B200 (r131) it was neutral (+1.3 and -20.3 ms). It gave nothing there and costs here, so it goes
+  **off in new configs** (the 11-28 H200 box is Hopper too). Queued configs stay as they are; the code stays in.
+- **prefetch_puzzle_draw** (already on): fast_prefetch against fast_only is -154 and -84 ms a step, more than the
+  draw's 22 ms, so part of it is noise. It stays on.
+- **prefetch_encode** is not slower: pre_enc 1069 and 976 against pre_noenc 1056 and 1055 (and allon 1009, the same
+  config). s_encode falls from 25-28 to 15 ms. With prefetch_puzzle_draw on, s_encode had risen from 9 to 25 ms
+  (the draw thread competes with it for the interpreter); prefetch_encode takes back about half of that. By the
+  standing rule it goes **on in new configs**.
+- New configs from here: fast_puzzle_draw, prefetch_puzzle_draw and prefetch_encode on; grammar_fast_path off.
+  compile_update follows after r135's B200 benchmark.
+
+Files: `calibration/research_r137/<arm>/seeds/<n>/` and `calibration/research_r138/<arm>/seeds/<n>/` (profile.json,
+run/config.json, run/train_log.jsonl).
