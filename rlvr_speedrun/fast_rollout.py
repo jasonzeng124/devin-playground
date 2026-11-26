@@ -35,6 +35,7 @@ from .constrained import (
     open_token_ids,
     token_strings,
 )
+from .gpu_grammar import GrammarTables
 
 GRAMMAR_CACHE_LIMIT = 400_000  # grammar_fast_path: cached states kept between `generate` calls (`AnswerGrammar.trim`)
 
@@ -46,7 +47,7 @@ def _unwrap(model):
 class NativeRollout:
     def __init__(self, model, tokenizer, max_len: int, seed: int, dtype: torch.dtype = torch.bfloat16, constrain_answer: bool = False,
                  cuda_graphs: bool = True, batch_bucket: int = 64, key_bucket: int = 32, factored_grammar: bool = False,
-                 grammar_fast_path: bool = False):
+                 grammar_fast_path: bool = False, grammar_gpu: bool = False):
         model = _unwrap(model)
         config = model.config
         if config.model_type != "llama":
@@ -77,6 +78,9 @@ class NativeRollout:
         self.index_cache: dict = {}
         # grammar_fast_path: interned grammar states and a device table of allowed sets (`MaskTable`); same masks
         self.mask_table = MaskTable() if grammar_fast_path and constrain_answer else None
+        # grammar_gpu: each row's grammar state on the device (`gpu_grammar`); same masks, no per-token host work
+        self.grammar_gpu = grammar_gpu and constrain_answer
+        self.gpu_tables: GrammarTables | None = None
         self.generator = torch.Generator(device=self.device)
         self.generator.manual_seed(seed)
         self.mask_cpu = 0.0  # the constraint's CPU seconds in the last `generate` call
@@ -268,6 +272,9 @@ class NativeRollout:
         if seed is not None:
             generator = torch.Generator(device=self.device)
             generator.manual_seed(seed)
+        if puzzles is not None and self.grammar_gpu:
+            return self._generate_gpu(ids, mask, n, temperature, max_tokens, pad_id, generator, seed is None, puzzles,
+                                      think_budget, rows)
         constraints = None
         if puzzles is not None:
             if self.grammar.interned:
@@ -321,4 +328,69 @@ class NativeRollout:
         for r, o in enumerate(outputs):
             comp[r, : len(o)] = torch.tensor(o, dtype=torch.long)
         sequences = torch.cat([ids.repeat_interleave(n, dim=0), comp.to(ids.device)], dim=1)
+        return sequences, torch.tensor(lengths, dtype=torch.long, device=ids.device)
+
+    def _generate_gpu(self, ids, mask, n, temperature, max_tokens, pad_id, generator, own_generator, puzzles,
+                      think_budget, rows):
+        """`generate` with the grammar on the device: the same tokens, finish points and `last_allowed`.
+
+        The loop does not read the sampled tokens back. On CUDA it learns that every row has stopped one step late
+        (step s waits only for step s - 1's flag), so it may run one extra masked sample and one extra decoding step;
+        the engine's generator is then set back to where the old loop would have left it."""
+        p, width = ids.shape
+        b = p * n
+        logits = self._prefill(ids, mask, n, rows)
+        if self.gpu_tables is None or self.gpu_tables.vocab != logits.shape[-1]:
+            self.gpu_tables = GrammarTables(self.grammar, logits.shape[-1], self.eos, self.device)
+        host = time.perf_counter()
+        g = self.gpu_tables.batch(puzzles, n, max_tokens, pad_id)
+        mask_cpu = time.perf_counter() - host
+        cuda = self.device.type == "cuda"
+        flags = torch.ones(max_tokens, dtype=torch.bool, pin_memory=cuda)
+        events = []
+        offset = inc = None
+        for s in range(max_tokens):
+            host = time.perf_counter()
+            logits = g.mask(logits, s, think_budget)
+            mask_cpu += time.perf_counter() - host
+            if temperature > 0:
+                probs = torch.softmax(logits / temperature, dim=-1)
+                if cuda and own_generator and offset is None:
+                    offset = generator.get_offset()
+                noise = torch.empty_like(probs).exponential_(generator=generator)
+                if cuda and own_generator and inc is None:
+                    inc = generator.get_offset() - offset
+                sampled = (probs / noise).argmax(-1)
+            else:
+                sampled = logits.argmax(-1)
+            host = time.perf_counter()
+            g.advance(sampled, s)
+            mask_cpu += time.perf_counter() - host
+            if not cuda:
+                if not bool(g.alive.any()):
+                    break
+            else:
+                flags[s].copy_(g.alive.any(), non_blocking=True)
+                event = torch.cuda.Event()
+                event.record()
+                events.append(event)
+                if s >= 1:
+                    events[s - 1].synchronize()
+                    if not bool(flags[s - 1]):
+                        break
+            if s + 1 == max_tokens:
+                break
+            self.tokens[:b].copy_(sampled)
+            self.slot.fill_(width + s)
+            keys = min(self.max_len, math.ceil((width + s + 1) / self.key_bucket) * self.key_bucket)
+            logits = self._step(rows, keys)[:b]
+            self.positions[:b] += 1
+        host = time.perf_counter()
+        lengths = g.lengths.tolist()
+        if inc is not None:  # the old loop draws noise once per step up to the longest row
+            generator.set_offset(offset + max(lengths) * inc)
+        self.last_allowed = g.allowed_lists(lengths)
+        self.mask_cpu = mask_cpu + time.perf_counter() - host
+        comp = g.tokens[:, : max(1, max(lengths))].to(ids.device)
+        sequences = torch.cat([ids.repeat_interleave(n, dim=0), comp], dim=1)
         return sequences, torch.tensor(lengths, dtype=torch.long, device=ids.device)

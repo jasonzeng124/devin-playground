@@ -98,18 +98,83 @@ def test_factored_grammar_samples_the_same_tokens(tokenizer):
     rows = [tokenizer.encode(f"Numbers {p.numbers}, target {p.target}.", add_special_tokens=False) for p in puzzles]
     encoded = _left_padded(rows, pad)
     runs = []
-    for factored, fast in ((False, False), (True, False), (False, True), (True, True)):
+    for factored, fast, gpu in ((False, False, False), (True, False, False), (False, True, False), (True, True, False), (False, False, True)):
         engine = NativeRollout(model, tokenizer, 128, seed=3, dtype=torch.float32, constrain_answer=True, cuda_graphs=False,
-                               batch_bucket=8, key_bucket=16, factored_grammar=factored, grammar_fast_path=fast)
-        assert engine.grammar.factored is factored and engine.grammar.interned is fast
-        sequences, finished = engine.generate(encoded, 4, 1.0, 60, pad, puzzles=puzzles, think_budget=3)
-        runs.append((sequences, torch.as_tensor(finished), engine.last_allowed))
-    for run in runs[1:]:  # the factored grammar and the fast path (interned states, MaskTable) sample the same tokens
-        assert torch.equal(runs[0][0], run[0]) and torch.equal(runs[0][1], run[1]) and runs[0][2] == run[2]
-    assert any(a for row in runs[0][2] for a in row)
+                               batch_bucket=8, key_bucket=16, factored_grammar=factored, grammar_fast_path=fast, grammar_gpu=gpu)
+        assert engine.grammar.factored is factored and engine.grammar.interned is fast and engine.grammar_gpu is gpu
+        run = []
+        for budget in (3, 0):  # two calls: the second also checks the engine's generator is left where the old loop leaves it
+            sequences, finished = engine.generate(encoded, 4, 1.0, 60, pad, puzzles=puzzles, think_budget=budget)
+            run.append((sequences, torch.as_tensor(finished), engine.last_allowed))
+        runs.append(run)
+    for run in runs[1:]:  # the factored grammar, the fast path (interned states, MaskTable) and grammar_gpu sample the same tokens
+        for a, b in zip(runs[0], run):
+            assert torch.equal(a[0], b[0]) and torch.equal(a[1], b[1]) and a[2] == b[2]
+    assert any(a for row in runs[0][0][2] for a in row)
 
 
-@pytest.mark.parametrize("reuse", [False, True])
+def test_gpu_grammar_tables_give_the_reference_allowed_sets(tokenizer):
+    import random
+
+    from rlvr_speedrun.constrained import AnswerGrammar, RequestConstraint, open_token_ids, token_strings
+    from rlvr_speedrun.gpu_grammar import GrammarTables
+
+    strings = token_strings(tokenizer)
+    grammar = AnswerGrammar(strings, open_token_ids(tokenizer))
+    vocab = len(strings) + 3  # ids past the tokenizer have no text, as in a padded embedding matrix
+    eos = {tokenizer.eos_token_id}
+    tables = GrammarTables(grammar, vocab, eos, "cpu")
+    opener = tokenizer.encode(" " + OPEN, add_special_tokens=False)
+    free = tokenizer.encode(" Let me think: 3 + 4 = 7.", add_special_tokens=False)
+    puzzles = [Puzzle((3, 7), 10, ops="+-"), Puzzle((2, 5, 9), 1, ops="+-*/"), Puzzle((13, 1, 100, 4), 7, ops="*/"),
+               Puzzle((25, 25, 2, 50), 3, ops="+-*/"), Puzzle((6, 60, 606, 0, 7), 5, ops="+-*/")]
+    rng = random.Random(0)
+    for budget, max_tokens in ((0, 40), (2, 40), (0, 12)):
+        streams, rows = [], []
+        for trial in range(40):
+            pz = puzzles[trial % len(puzzles)]
+            rc = RequestConstraint(grammar, pz.numbers, pz.ops, {}, budget)
+            tokens = []
+            plan = [] if budget else free[: rng.randrange(len(free))] + opener
+            while len(tokens) < max_tokens:
+                allowed = rc.allowed_ids(tokens)
+                roll = rng.random()
+                if allowed and roll < 0.85:
+                    tid = rng.choice(allowed)
+                elif plan and rc.state is None:
+                    tid = plan.pop(0)
+                elif roll < 0.9:
+                    tid = rng.choice([len(strings), len(strings) + 2])  # no text: the state stays
+                elif roll < 0.97:
+                    tid = rng.choice(grammar.candidates)
+                else:
+                    tid = rng.randrange(len(strings))
+                tokens.append(tid)
+                if tid in eos or CLOSE in "".join(grammar.text(t) for t in tokens):
+                    break
+            streams.append(tokens)
+            rows.append(pz)
+        g = tables.batch(rows, 1, max_tokens, -1)
+        logits = torch.zeros(len(rows), vocab)
+        for s in range(max_tokens):
+            masked = g.mask(logits, s, budget)
+            tok = torch.tensor([t[s] if s < len(t) else 0 for t in streams])
+            for r, t in enumerate(streams):
+                if s < len(t):
+                    want = RequestConstraint(grammar, rows[r].numbers, rows[r].ops, {}, budget).allowed_ids(t[:s]) or None
+                    finite = tuple(torch.isfinite(masked[r]).nonzero().flatten().tolist())
+                    assert finite == (want if want is not None else tuple(range(vocab)))
+            g.advance(tok, s)
+        lengths = g.lengths.tolist()
+        assert lengths == [len(t) for t in streams]
+        got = g.allowed_lists(lengths)
+        for r, t in enumerate(streams):
+            assert got[r] == grammar.allowed_per_position(t, rows[r].numbers, rows[r].ops, budget)
+            assert g.tokens[r, : len(t)].tolist() == t
+        assert sum(a is not None for row in got for a in row) > 60  # constrained positions checked
+
+
+@pytest.mark.parametrize("reuse", [False, True, "gpu"])
 def test_grpo_run_trains_with_the_native_backend(monkeypatch, tmp_path, tokenizer, reuse):
     import copy
     import json
@@ -124,8 +189,9 @@ def test_grpo_run_trains_with_the_native_backend(monkeypatch, tmp_path, tokenize
     monkeypatch.setattr(grpo, "load_causal_model", lambda _name, _device, _dtype: (model, torch.device("cpu")))
     config = grpo.GRPOConfig(model="tiny", rollout_backend="native", constrain_answer=True, think_budget=4, group_size=2, prompts_per_step=2,
                              max_new_tokens=12, eval_max_new_tokens=12, max_steps=2, eval_every=2, eval_limit=2, kl_coef=0.0,
-                             no_save=True, out_dir=str(tmp_path / "native"), reuse_sampler_allowed=reuse, factored_grammar=reuse)
-    if reuse:  # every row's sets as the sampler recorded them (from its factored grammar) equal the recomputed ones
+                             no_save=True, out_dir=str(tmp_path / "native"), reuse_sampler_allowed=bool(reuse), factored_grammar=reuse is True,
+                             grammar_gpu=reuse == "gpu")
+    if reuse:  # every row's sets as the sampler recorded them (factored grammar, or grammar_gpu) equal the recomputed ones
         real = grpo._allowed_tokens
 
         def checked(tokenizer, generated, attention, prompt_width, puzzles, think_budget=0, sampled=None):

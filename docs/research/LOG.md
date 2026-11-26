@@ -12953,3 +12953,38 @@ has no profile.json); `calibration/research_r142/<arm>/round<n>/pretrain_log.jso
 ## 2026-11-26 06:05 EST: the 11-25 box has ended
 
 ssh to the box timed out at 11:03Z (06:03 EST), so it was gone before the block's planned end at 11:30Z. A last S3 pull at 11:05Z added no files. Every box result (r108's fourth pair, r137-r142) was fetched and committed before then, and the box had been idle since about 09:45Z, so nothing was lost. On Engaging, five jobs are still pending on Priority (three rlvr-packed, two rlvr-prep). Next: re-plan the 11-28 H200 box (docs/research/box_1128.md) on 11-27.
+
+## 2026-11-26 07:28 EST: grammar_gpu, the answer grammar on the device; r143 submitted
+
+The speed request (INBOX ecb6a0f) asks for every serial or CPU-side piece of the step to move off the critical path.
+The biggest such piece left is the native sampler's answer grammar: r140 found the H100 busy only 29 % of a step,
+and on the H200 (r128) the host's per-token constraint work (`s_mask_cpu`) is 104 ms of `s_generate`'s 161 ms.
+
+**grammar_gpu** (`rlvr_speedrun/gpu_grammar.py`, new option `grammar_gpu`, off by default; needs constrain_answer
+and the native backend) runs that grammar as device tables, so the decoding loop never reads tokens back:
+- A grammar state with its numbers taken out (operators used, mode, numbers left, depth, closed, space) is a
+  *shape*. The shapes reachable from a puzzle's start are built lazily on the host, once per (ops, n), and cached;
+  each has the set of non-digit tokens it allows and where each leads.
+- Digits are single-digit tokens stepping a per-puzzle trie of that batch's numbers, with the numbers still
+  unused held as a 64-bit slot mask (at most 62 numbers a puzzle); finishing a number clears the lowest equal slot,
+  as the host grammar does.
+- The answer's opening and closing strings are followed by KMP automata over the token texts, which give the
+  stop rule and the forced opening tokens after a think budget.
+- Each constrained position logs a code (shape and digit bits) on the device; after the call they are turned back
+  into the same `last_allowed` sets the training update reads, so the update is untouched.
+- On CUDA the loop learns that all rows have stopped one step late (it waits only for the previous step's flag),
+  so it may run one extra sample and forward; the engine's generator is then set back to where the old loop would
+  have left it. The tables raise an error for a vocabulary with multi-digit tokens (the Qwen vocabulary has none).
+
+CPU tests: per position, the masks and allowed sets equal RequestConstraint's over random streams of five puzzles
+(duplicates and zero among the numbers); `generate` gives the same sequences, lengths, allowed sets and generator
+state as the host grammar in all five sampler variants with and without a think budget; a grpo run trains with it.
+ruff clean, 238 passed.
+
+**r143** (`scripts/research/r143_grammar_gpu.sh`, B200 rlvr-prep job 30588645, the sixth GPU): first
+`scripts/research/check_grammar_gpu.py` on the GPU (CUDA graphs on, r106's native config, D 007 seed 0's
+checkpoint): 12 sampled calls of a training step's 512 rows and one greedy call of 500 dev puzzles, host grammar
+against grammar_gpu from the same seed; sequences, lengths and allowed sets must be equal, and wall time and host
+mask time are recorded. If it passes, r136's profile setup (300 timed updates, --parts) in the order off, on, on,
+off with the new-config options on. If both hold (equal and not slower), grammar_gpu goes on in new configs under
+the standing rule (LOG 11-25 15:30), and on the 11-28 H200 box.

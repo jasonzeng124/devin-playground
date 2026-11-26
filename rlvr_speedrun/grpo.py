@@ -84,6 +84,10 @@ class GRPOConfig:
     # lookups, and allowed sets live as rows of a device table that one gather masks with (`MaskTable`); the same
     # masks, less CPU per decoding step (LOG 2026-11-24, the s_mask_cpu item)
     grammar_fast_path: bool = False
+    # rollout_backend 'native' with constrain_answer: every row's grammar state lives on the device and a decoding step
+    # masks and steps it with table lookups (`gpu_grammar`), so the sampler never reads tokens back per step; the same
+    # masks and tokens (LOG 2026-11-26, the s_mask_cpu item)
+    grammar_gpu: bool = False
     # the update runs each distinct prompt once (its KV cache indexed out to its group's rows) instead of once
     # per row; exact like the shared-prefix trick, fewer token positions per update (INBOX 11-17 14:59)
     share_group_prompt: bool = False
@@ -1876,6 +1880,8 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
         raise ValueError("factored_grammar needs constrain_answer and rollout_backend='native'")
     if config.grammar_fast_path and not (config.constrain_answer and config.rollout_backend == "native"):
         raise ValueError("grammar_fast_path needs constrain_answer and rollout_backend='native'")
+    if config.grammar_gpu and not (config.constrain_answer and config.rollout_backend == "native"):
+        raise ValueError("grammar_gpu needs constrain_answer and rollout_backend='native'")
     if config.budget_steps < 0:
         raise ValueError(f"budget_steps must be >= 0, got {config.budget_steps}")
     if config.budget_steps_time_stop and not (config.budget_steps > 0 and config.time_budget_s > 0):
@@ -1971,7 +1977,7 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
 
         engine = NativeRollout(model, tokenizer, 512 + max(config.max_new_tokens, config.eval_max_new_tokens), config.seed + 1_000_003 * dist.rank,
                                constrain_answer=config.constrain_answer, factored_grammar=config.factored_grammar,
-                               grammar_fast_path=config.grammar_fast_path)
+                               grammar_fast_path=config.grammar_fast_path, grammar_gpu=config.grammar_gpu)
     caches = engine if engine is not None else StaticCachePool(model, config.cache_len) if config.compile else None
     warmup_s = 0.0
     if caches is not None and engine is None:
