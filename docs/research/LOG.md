@@ -12730,3 +12730,12 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
   slept and rechecked without ever starting, and r138 waited on r137's log line.
 - **Fix:** `grep -qx "$first" <<<"$(idle)"` in both. Killed the two stuck loops (my pids), copied the fixed scripts
   into ~/speed137 and ~/speed138, and relaunched them at 07:44Z. They have until 10:00Z to start items.
+
+## 2026-11-26 02:49 EST: r137/r138 run without update_capture on the H100s
+
+- After the relaunch, r137's first item (fast_only 0, GPU 3) died at 07:47Z with CUDA out of memory in the update's
+  graph capture (`capture_end`), and its next item had reached 79.5 GB. r106's profile setup (update_capture with
+  width 16, rows 8, groups 8) was sized on a 180 GB B200. The box's screens train without update_capture, so both
+  scripts now pass `update_capture=false`, and the H100 timing is read without it. capcompile keeps its own check.
+- Killed the two loops and the surviving profile (its own process group under `timeout`), set the partial output
+  aside off the push path, and relaunched both at about 07:50Z, with the box copies' md5 matching the repo.

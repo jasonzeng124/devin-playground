@@ -16,6 +16,8 @@
 # process and its queue worker's running file is absent or empty, twice 120 s apart. No item starts after 10:00Z
 # (the block ends 11:30Z) and each has a 40-minute limit.
 #   setsid nohup bash ~/speed137/scripts/research/r137_box_speed.sh >~/rlvr-screens/slurm_logs/r137_box.out 2>&1 &
+# 11-26 07:50Z: update_capture is off here. Its graphs ran the 80 GB H100 out of memory (fast_only 0, rc=1), and
+# the box's screens train without it, so the H100 timing is read without it.
 set -uo pipefail
 code=$HOME/speed137
 box=$HOME/rlvr-screens
@@ -59,7 +61,7 @@ profile() {  # arm seed prefetch grammar
   log "$1 seed $2 on GPU $gpu"
   timeout 40m python scripts/research/profile_update.py --config calibration/research_r106/final_native_ctl/config.json \
     --model "$W" --out "$O/profile.json" --warm 300 --steps 2 --parts --out-dir "$O/run" --set max_steps=1000000 \
-    --set update_host_index=true --set update_capture=true --set update_capture_width_step=16 \
+    --set update_host_index=true --set update_capture=false --set update_capture_width_step=16 \
     --set update_capture_row_step=8 --set update_capture_group_step=8 --set grammar_fast_path="$4" \
     --set fast_puzzle_draw=true --set prefetch_puzzle_draw="$3" >"$O/stdout.log" 2>&1
   echo "rc=$? $(tail -n 1 "$O/stdout.log" | cut -c1-160)"

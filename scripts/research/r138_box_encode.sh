@@ -10,6 +10,8 @@
 # box checkout's. A GPU is idle as in r137 (no compute process, no claimed running file, twice 120 s apart) and is
 # not the one r137's log names; it looks only after r137 has taken its GPU. No item starts after 10:00Z; each has a 40-minute limit.
 #   setsid nohup bash ~/speed138/scripts/research/r138_box_encode.sh >~/rlvr-screens/slurm_logs/r138_box.out 2>&1 &
+# 11-26 07:50Z: update_capture is off here. Its graphs ran the 80 GB H100 out of memory (fast_only 0, rc=1), and
+# the box's screens train without it, so the H100 timing is read without it.
 set -uo pipefail
 code=$HOME/speed138
 box=$HOME/rlvr-screens
@@ -56,7 +58,7 @@ profile() {  # arm seed prefetch_encode
   log "$1 seed $2 on GPU $gpu"
   timeout 40m python scripts/research/profile_update.py --config calibration/research_r106/final_native_ctl/config.json \
     --model "$W" --out "$O/profile.json" --warm 300 --steps 2 --parts --out-dir "$O/run" --set max_steps=1000000 \
-    --set update_host_index=true --set update_capture=true --set update_capture_width_step=16 \
+    --set update_host_index=true --set update_capture=false --set update_capture_width_step=16 \
     --set update_capture_row_step=8 --set update_capture_group_step=8 --set grammar_fast_path=true \
     --set fast_puzzle_draw=true --set prefetch_puzzle_draw=true --set prefetch_encode="$3" >"$O/stdout.log" 2>&1
   echo "rc=$? $(tail -n 1 "$O/stdout.log" | cut -c1-160)"
