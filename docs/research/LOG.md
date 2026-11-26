@@ -12856,3 +12856,51 @@ on minus off, step ms, by seed: +63 -65 +93 -34  mean +15
   only within a round, arm against arm.
 
 Files: `calibration/research_r139/<arm>/seeds/<n>/` (profile.json, run/config.json, run/train_log.jsonl).
+
+## 2026-11-26 04:23 EST: r140 read: compile_update is faster on the H100 (capture off), on in new configs; r108 hard2x fourth pair
+
+- **r140** (`scripts/research/r140_box_compile.sh`, code ~/speed140 = this branch at the r140 commit): compile_update
+  on against off, update_capture off, every other new-config option on (fast_puzzle_draw, prefetch_puzzle_draw,
+  prefetch_encode, grammar_fast_path), r139's setup (r106 final_native_ctl config, D 007 seed 0 weights, 300 timed
+  updates, --parts). Four idle H100s of the 11-25 box at the same time, two rounds, the arms swapping GPUs. Medians
+  over steps 100-299 by script (step = difference of wall_s; parts in ms; peak in GB; last column the wall of
+  steps 2-300, compile time included):
+
+| round | arm | seed | GPU | step ms | t_sample | t_update | fwd_body | bwd | peak GB | steps 2-300 s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | comp_on | 0 | 1 | 672 | 248 | 438 | 150 | 155 | 66.1 | 292 |
+| 1 | comp_on | 1 | 6 | 859 | 372 | 453 | 151 | 161 | 66.2 | 374 |
+| 1 | comp_off | 0 | 2 | 849 | 326 | 527 | 157 | 213 | 75.0 | 377 |
+| 1 | comp_off | 1 | 7 | 954 | 390 | 563 | 164 | 228 | 74.3 | 389 |
+| 2 | comp_on | 2 | 2 | 784 | 349 | 437 | 149 | 158 | 66.3 | 340 |
+| 2 | comp_on | 3 | 7 | 943 | 432 | 540 | 158 | 169 | 66.4 | 373 |
+| 2 | comp_off | 2 | 1 | 868 | 342 | 521 | 156 | 211 | 75.1 | 367 |
+| 2 | comp_off | 3 | 6 | 991 | 408 | 601 | 166 | 226 | 74.9 | 415 |
+
+on minus off, step ms, by seed: -177 -95 -83 -48  mean -101
+
+on minus off, t_update ms, by seed: -89 -110 -84 -62  mean -86
+
+- Every pair is faster with it on, by 48 to 177 ms a step (mean -101 ms, about -11 %), and nearly all of it is in
+  t_update (mean -86 ms): the backward falls from 211-228 ms to 155-169 ms, the forward body by 7-13 ms. Peak memory
+  falls by about 9 GB. The compile's own time (the first steps) is inside the steps 2-300 wall, which is lower with
+  it on in every pair too. The spread between rounds (672-943 ms for one arm) is again the box's CPU load; the
+  read is within a round.
+- Equivalence: the compiled update against the fp32 eager one, grad cosine 0.99977 (LOG 03:26, check.json in
+  research_r137/capcompile_fixed), the same check the bf16 eager update passes.
+- **compile_update goes on in new configs** (standing rule INBOX c5e94e0: training-equivalent, its quick benchmark
+  is faster). New configs: fast_puzzle_draw, prefetch_puzzle_draw, prefetch_encode, grammar_fast_path and
+  compile_update on. The dataclass defaults stay off; queued configs are not changed. r135 (B200, job 30541677) is
+  still read when it runs, for the B200 number.
+- **r141** runs now on the same four GPUs (started 09:20Z): update_capture on against off, both with compile_update.
+  On the 80 GB H100 the capture ran out of memory before (r137 fast_only 0); with compile_update's 9 GB less it may fit.
+
+- **r108 fourth pair** (box, seeds 3, 17,400 s each, finished 09:00Z): ctl 0.2500 (27,282 steps), hard2x 0.2600
+  (26,357 steps). By script, hard2x minus ctl at the final over four pairs: +0.0217, +0.0017, -0.0017, +0.0100,
+  mean +0.0079 (SE 0.0052). Matched steps for seed 3 (hard2x's last three evals at 25,500-26,357 against ctl's at
+  25,000-26,000): 0.2672 vs 0.2639, +0.0033.
+- The read stays as at three pairs: small, mostly positive, about 1.5 SE, and well under the 0.04 the 11-19 table
+  asked of an arm. hard2x stays a standby arm for D; the 11-28 box plan gets more pairs only after its planned work.
+
+Files: `calibration/research_r140/<arm>/seeds/<n>/` (profile.json, run/config.json, run/train_log.jsonl);
+`calibration/research_r108/d007rl_{ctl,hard2x}/seeds/3/` (config.json, eval_log.jsonl, result.json, train_log.jsonl).
