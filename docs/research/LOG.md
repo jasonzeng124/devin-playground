@@ -12622,3 +12622,37 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
 - sil256 is closed for this setting: it buys a little per step on two of three seeds but costs about 27 % of the
   steps in a fixed wall time, and the finals do not move (plan range -0.05 to +0.04). It does not go into a record
   config. mini3 waits for seed 2; on two pairs it is inside its plan range (-0.01 to +0.03) only at the low end.
+
+## 2026-11-25 22:40 EST: 11-25 box, r108's hard2x (three seeds) and mini3 seed 2; r134's draw thread read; r136 submitted
+
+- Pulled from the box (done list adds r108 d007rl_mini3 2 and hard2x 0, 1 and 2, all ok; 17 ok, 0 failed). The
+  queue is empty; the last eight are running: g32p16 0 to 2, lr12cos 0 to 2, sil256 3 and 4.
+- r108, 17,400 s on one H100 each, dev ladder (n 600), final pass rate and steps:
+
+| arm | seed | final dev | steps |
+|---|---|---|---|
+| mini3 | 2 | 0.2933 | 29,067 |
+| hard2x | 0 | 0.2633 | 23,157 |
+| hard2x | 1 | 0.2750 | 25,928 |
+| hard2x | 2 | 0.2633 | 29,064 |
+
+- Pairs at the final against ctl 0 to 2 (0.2417, 0.2733, 0.2650; mean 0.2600), by script. mini3: +0.0083,
+  -0.0183, +0.0283, mean +0.0061 (SE 0.0135). hard2x: +0.0217, +0.0017, -0.0017, mean +0.0072 (SE 0.0073).
+- At matched steps (the arm's last three evals against the control's last three at or below the same step):
+  mini3 seed 2 0.2883 vs 0.2717; hard2x 0.2572 vs 0.2533, 0.2794 vs 0.2750, 0.2617 vs 0.2717. Seeds whose arm ran
+  more steps than the control read against the control's last evals.
+- Both are inside their plan ranges (-0.01 to +0.03) and neither reaches the 0.04 the 11-19 table asked of an
+  arm. hard2x is small and consistent: two of three matched reads are +0.004, the third -0.010. mini3's spread
+  (SE 0.0135) is too wide to read on three pairs. Neither goes into a record config on this evidence. They are
+  standby arms for D; more seeds only if a later box has slack after the planned work.
+- **r134** (job 30486822, node5502-c1, B200; `fast_puzzle_draw` and `prefetch_puzzle_draw` on, 300 timed updates),
+  medians over steps 100-299 by script, beside r132 arm a (node5701-c1): wall step 367.5 ms (r132 412.5 / 425.1),
+  t_part_draw 0.1 ms (77.4), t_sample 179.4 ms (153.6), t_update 179.7 ms (170.7), update_tokens 12,635 (same),
+  update MFU 0.0205. The thread ran cleanly on a GPU node.
+- The read: the wait for the draw is gone, and the wall step falls 45 to 58 ms (11 to 14 %), not the full 77 ms.
+  Most of the gap is in t_part_s_encode, which rose from 8 ms to 31.5 ms: the draw thread holds the GIL while the
+  step tokenizes. The other parts moved by under 2 ms, inside the node difference.
+- With the fast draw alone the draw should be about 77/9 = 9 ms (the CPU bench's ratio), which may beat the thread's
+  23 ms on encode. **r136** (job 30558439, preemptable B200, `scripts/research/r136_draw_thread.sh`) runs r134's
+  setup with two arms on one node, fast_only and fast_prefetch, 300 timed updates each. The read is the wall step,
+  arm against arm. Both arms keep training the same, so by the standing rule the faster one goes into new configs.
