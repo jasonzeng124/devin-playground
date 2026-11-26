@@ -12739,3 +12739,27 @@ that box's queue on 11-27: tokens a parameter and the time a box gives, against 
   scripts now pass `update_capture=false`, and the H100 timing is read without it. capcompile keeps its own check.
 - Killed the two loops and the surviving profile (its own process group under `timeout`), set the partial output
   aside off the push path, and relaunched both at about 07:50Z, with the box copies' md5 matching the repo.
+
+## 2026-11-26 03:19 EST: 11-25 box, r108's lr12cos and g32p16 (three seeds each)
+
+- Pulled from the box: r108 `d007rl_lr12cos` 0 to 2 and `d007rl_g32p16` 0 to 2, all ok. Still running: `d007rl_ctl`
+  3 and `d007rl_hard2x` 3 (GPUs 0 and 4, ending about 09:10Z), r137 and r138 (H100 speed checks).
+- r108, 17,400 s on one H100 each, dev ladder (n 600), final pass rate and steps:
+
+| arm | seed | final dev | steps |
+|---|---|---|---|
+| lr12cos | 0 | 0.2683 | 27,228 |
+| lr12cos | 1 | 0.2683 | 28,456 |
+| lr12cos | 2 | 0.2850 | 28,173 |
+| g32p16 | 0 | 0.2400 | 25,864 |
+| g32p16 | 1 | 0.2400 | 23,775 |
+| g32p16 | 2 | 0.2517 | 27,181 |
+
+- Pairs at the final against ctl 0 to 2 (0.2417, 0.2733, 0.2650; steps 27,332, 26,799, 25,786), by script.
+  lr12cos: +0.0267, -0.0050, +0.0200, mean +0.0139 (SE 0.0096). g32p16: -0.0017, -0.0333, -0.0133, mean -0.0161
+  (SE 0.0092).
+- g32p16 (groups of 32, 16 prompts a step) is closed: negative on all three pairs. lr12cos (lr 1.2e-5 with a
+  cosine decay against the control's constant 6e-6) is the largest r108 gain so far, but D 008 already trains at a
+  constant 1.2e-5, so most of it is the higher rate D 008 already has. The part still open is the cosine against
+  a constant at 1.2e-5 on D 008's base; it goes on the 11-28 box's queue with its own controls. Neither arm goes
+  into a record config now.
