@@ -13010,3 +13010,26 @@ r135 (job 30541677, node5501-c1, 13:53-13:57Z) ran.
 
 Files: `calibration/research_r135/check/check.json`, `calibration/research_r135/compiled/seeds/0/` (profile.json,
 run/config.json, run/train_log.jsonl).
+
+## 2026-11-26 10:34 EST: r144 read, update_capture on the H200; compile inside capture not cleared there; r145
+
+r144 (job 30593810, H200) ran.
+- **Check** (`check_capture_compile.py`, r135's setup, D 007 seed 0's final weights, 128 rows x 448 tokens, batch
+  seed 0): the rule is **not met**. Against the fp32 reference, the captured update's gradient has cos 0.9945 and
+  relative error 0.104, the compiled one cos 0.9800 and 0.209 (compiled against captured: cos 0.9875, rel 0.170);
+  all finite. Compiled is faster (median 131.7 vs 176.7 ms, 1.34x; first call 33 s).
+- **Profile** (r143's setup, compile_update on in all arms, update_capture on/off, order on 0, off 0, off 1, on 1,
+  300 timed updates each): update wall median (ms) on 147.0 / 129.8, off 236.8 / 235.9; GPU busy fraction 0.82-0.83
+  against 0.38-0.39; kernel launches per update 252-351 against 5,419-7,046. Whole step (median difference of
+  wall_s over steps 100-299, by script): on 361.3 / 348.9, off 451.6 / 449.1, about 95 ms (21 %) a step. No OOM.
+- The B200 (r135) and H200 (r144) checks are each one batch, and the captured path's own bf16 error to fp32 differs
+  a lot between GPUs (cos 0.9997 on the H100 in r137, 0.911 on the B200 in r135, 0.9945 here). One batch can't
+  tell a systematic H200 difference from batch spread, so compile inside capture is **not cleared on the H200** yet.
+- **r145** (`scripts/research/r145_h200_check_seeds.sh`, H200 rlvr-prep job 30599347, the sixth GPU): the same
+  check with batch seeds 1-5, rule unchanged per seed. If most seeds meet it, r144's seed 0 is read as spread;
+  if not, the H200 keeps compile off inside capture. update_capture itself already met its check on the H200 (r126) and is
+  on in new H200 configs with fine buckets (r127); this decision is only about compile, and the 11-28 box's
+  configs wait on r145 for compile_update.
+
+Files: `calibration/research_r144/check/check.json`, `calibration/research_r144/{cap_on,cap_off}/seeds/{0,1}/`
+(profile.json, run/config.json, run/train_log.jsonl).
