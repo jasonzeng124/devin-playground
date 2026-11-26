@@ -13004,6 +13004,9 @@ r135 (job 30541677, node5501-c1, 13:53-13:57Z) ran.
 - So: **on the B200, update_capture and compile_update both go on in new configs** (equivalence held, faster,
   room to spare). On the H100 update_capture stays off (r141); the H200 gets its own capture pair on the 11-28 box.
   Queued configs are not changed.
+- **r144** (`scripts/research/r144_h200_capture.sh`, H200 rlvr-prep job 30593810, submitted 09:00, the freed sixth GPU): r135's check on an H200, then
+  capture on/off with compile on (order on, off, off, on; 300 timed updates each), so the 11-28 box's configs can
+  be set before it starts.
 
 Files: `calibration/research_r135/check/check.json`, `calibration/research_r135/compiled/seeds/0/` (profile.json,
 run/config.json, run/train_log.jsonl).
