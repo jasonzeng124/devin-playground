@@ -2,7 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-25 23:22 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-26 02:44 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+
+**D 008 is the track D holder (LOG 11-26 02:40).** Test 0.3315 ± 0.0125 over five seeds against D 007's 0.2644 (Welch p = 1.4e-5); D's promotion line is now 0.341. r137/r138 (H100 speed checks on the 11-25 box) never started because of a SIGPIPE in their idle confirm; fixed and relaunched at 07:44Z (LOG 11-26 02:43).
 
 **U25 6x says no (LOG 11-25 18:1x).** Set B: no working by eye, chain rate 0.07, step accuracy 0.51; format and GSM8K improved over 3x. No 12x (INBOX ecb6a0f). r85's entropy floor closed at five pairs (-0.0053, SE 0.018).
 
