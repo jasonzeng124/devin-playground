@@ -12988,3 +12988,22 @@ against grammar_gpu from the same seed; sequences, lengths and allowed sets must
 mask time are recorded. If it passes, r136's profile setup (300 timed updates, --parts) in the order off, on, on,
 off with the new-config options on. If both hold (equal and not slower), grammar_gpu goes on in new configs under
 the standing rule (LOG 11-25 15:30), and on the 11-28 H200 box.
+
+## 2026-11-26 08:59 EST: r135 read, compile_update inside update_capture on the B200
+
+r135 (job 30541677, node5501-c1, 13:53-13:57Z) ran.
+- **Check** (`check_capture_compile.py`, D 007 seed 0's final weights, 128 rows x 448 tokens): the rule is met;
+  the captured update takes 135.3 ms without compile and 96.3 ms with it (median, 1.40x), first call 32 s to
+  compile.
+- **Profile** (r134's setup with compile_update on, 300 timed updates, one seed): the update's wall median is
+  127.6 ms against r134's 165.3 ms (steps 200-299: 128.6 vs 159.4). Peak memory 21.5 GB of the B200's 180 GB.
+  Whole-step medians over steps 100-299, compiled against r134 (ms): step 314.7 vs 367.0, bwd 43.1 vs 53.2,
+  fwd_body 30.6 vs 35.2, sil 26.8 vs 42.1, replay_batch 15.6 vs 18.8, s_generate 122.7 vs 127.7, s_mask_cpu 71.0
+  vs 85.5. The two runs differ in more than compile (r134 had grammar_fast_path off, and they ran on different
+  nodes at different times), so only the update's own parts are read as compile's: about 37 ms a step.
+- So: **on the B200, update_capture and compile_update both go on in new configs** (equivalence held, faster,
+  room to spare). On the H100 update_capture stays off (r141); the H200 gets its own capture pair on the 11-28 box.
+  Queued configs are not changed.
+
+Files: `calibration/research_r135/check/check.json`, `calibration/research_r135/compiled/seeds/0/` (profile.json,
+run/config.json, run/train_log.jsonl).
