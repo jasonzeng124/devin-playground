@@ -13061,3 +13061,57 @@ Mean rel over the six seeds: captured 0.318, compiled 0.296 (medians 0.298 / 0.2
   changed. The H100 keeps update_capture off (r141, memory).
 
 Files: `calibration/research_r145/check_s{1..5}/check.json`.
+
+## 2026-11-27 01:18 EST: the 11-28 box replanned on D 008's base (r146): cosine against constant at 1.2e-5, hard2x, mini3, lr 1.8e-5 and r129's FineMath pair on H200s
+
+The 11-28 block (8x H200, 11:30Z on 11-28 to 11:30Z on 11-29) had r109's standby queue from D 007's checkpoints.
+Its planning day is today, so the queue is replaced with a new batch from what the 11-25 box and the speed work
+showed. The old 47 lines are kept in `queue/box_1128_standby.txt`.
+
+**r146, every config:** record D 008's config with `no_save` and the training-equivalent options in force for new
+H200 configs: compile_update with update_capture (steps 16/8/8) and update_host_index (r135, r144, r145),
+grammar_fast_path, fast_puzzle_draw, prefetch_puzzle_draw and prefetch_encode. 18,000 s of native RL as D 008.
+Compare within this batch only: the options make more steps fit in the budget than D 008's own seeds had.
+- RL only, seed N from D 008's seed N (`screen_pretrained`), 5 seeds each:
+  - `d008rl_ctl`: D 008's RL as it is (constant lr 1.2e-5);
+  - `d008rl_cos12`: cosine decay to a tenth at the same peak. This is r108's open question: most of lr12cos's
+    +0.0139 on D 007's base was the higher lr, which D 008 already has, so this asks whether the decay adds to it;
+  - `d008rl_hard2x` and `d008rl_mini3`: r108's two training mixes (+0.0079 over 4 pairs, SE 0.0052; +0.0061 over 3
+    pairs, SE 0.0135), now on D 008's base;
+  - `d008rl_lr18`: constant lr 1.8e-5, the next step up from D 008's lr;
+  - `d008rl_hardcos`: hard2x and cos12 together (the tail).
+- End to end, seeds 0 to 2: `d008_fmkw2_h200` and `d008_ctl_h200`. These are r129's pair (r116's FineMath mix
+  inside the record's 46-min pretraining) on an H200 instead of a B200, with the speed options. r129's B200 items
+  have waited on priority since 11-24 and only the arm's seed 0 has started; the box answers the same question in
+  one round. The B200 items stay queued for now; if the box finishes the three pairs, they are cancelled.
+
+**Rules, written before it runs** (final dev, arm minus control, paired by seed):
+- Each RL-only arm against `d008rl_ctl`, over the seeds both ran: it meets the rule if the mean difference is at
+  least +0.010 and at least 4 of 5 are positive (3 of 3 or 3 of 4 if fewer seeds ran). An arm that meets it goes to
+  a three-seed H200 gate of the whole recipe against the track D promotion line in force, and to a record if that is
+  met. Matched steps are reported too, but they don't decide.
+- The FineMath pair: r129's rule (LOG 2026-11-24 09:56), mean at least +0.015 and at least 2 of 3 positive. If met,
+  an H200 gate of `d008_fmkw2_h200`'s recipe against the line; if not, r129 is closed as written there.
+- Expected: cos12 within +-0.01 of its control; hard2x about +0.008 as on D 007's base; lr18 unknown (6e-6 to
+  1.2e-5 helped, but the step may overshoot); the FineMath arm +0.01 to +0.03.
+
+**Queue `box_1128` (36 lines), in order:** the three FineMath pairs; ctl and cos12 by seed (0 to 4); hard2x and
+mini3 by seed; lr18 seeds 0 to 4; hardcos seeds 0 to 4. One run per GPU: a native run peaked at 74.2 GB on an H100,
+and the H200 has 141 GB, so two per card might fit, but that is unchecked with update_capture on. RESERVE_MIN is
+330 (was 90), so no run starts that the block's end would cut: an RL-only run takes about 5.3 h and an end-to-end
+one about 6.3 h. Each GPU should finish about four runs, 32 in all, so the queue's last four (hardcos seeds 1 to
+4) are standby.
+
+**Checkpoints.** D 008's seeds were saved under the scratch `CKPT_DIR` (the pool was full on 11-20), but `box_s3.sh`
+and the box read `screen_pretrained` under `~/orcd/pool/rlvr-ckpts`. So
+`~/orcd/pool/rlvr-ckpts/records/v3/track_d/008_native_fused46_lr12e-6/seeds/<n>/pretrained` are now symlinks to
+the scratch dirs (five links; nothing copied). `home` uploads through them.
+
+**Charges.** The bucket holds 53.8 GB (1,060 objects; 20.9 GB in `box/home/`), about $1.24 a month by list price.
+This stage adds D 008's checkpoints (about 1.0 GB) and r116's token file as a tar (6.7 GB), about $0.18 a month.
+The running total was last written as about $0.39 (LOG 11-19). Since then, storage of the 11-24 uploads for three
+days is about $0.12 and the 11-25 box's pulls are under $0.15, so about $0.66 now, at most about $0.80. These are
+list prices, not read from the bill.
+
+Next: commit, `stage` at this commit, `home` on `mit_data_transfer` (it can read the pool; the scratch side is
+checked by its MISSING lines), `check`, and the staged table in `docs/research/box_1128.md`.
