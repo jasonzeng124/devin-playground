@@ -13115,3 +13115,33 @@ list prices, not read from the bill.
 
 Next: commit, `stage` at this commit, `home` on `mit_data_transfer` (it can read the pool; the scratch side is
 checked by its MISSING lines), `check`, and the staged table in `docs/research/box_1128.md`.
+
+## 2026-11-27 08:04 EST: r143 read (grammar_gpu equal but slower; stays off), r136 read (superseded); Slurm controller outage
+
+- **r143** (job 30588645, B200 node5700-c1, 07:13 to 07:26). The check (`check_grammar_gpu.py`, grammar_fast_path
+  on): all 13 calls equal (12 sampled calls of 512 rows, one greedy call of 500): sequences, lengths and allowed
+  sets. Sampled call medians: wall 0.120 s host, 0.130 s gpu; host mask time 0.069 s host, 0.053 s gpu.
+- The profiles (r106 final_native_ctl config, r93 d007s0_final weights, update_capture off, order off, on, on, off;
+  medians over steps 100 to 299, ms, by script):
+
+  | | on 0 | on 1 | off 0 | off 1 | on minus off (means) |
+  |---|---|---|---|---|---|
+  | wall step | 396.1 | 392.3 | 392.5 | 370.4 | +12.7 |
+  | t_sample | 168.4 | 170.1 | 162.9 | 158.8 | +8.3 |
+  | s_generate | 138.3 | 144.7 | 135.0 | 128.7 | +9.7 |
+  | s_mask_cpu | 51.1 | 51.8 | 70.1 | 68.5 | -17.8 |
+
+- The read: grammar_gpu is equal, but it is not faster. The host time spent on the grammar falls by 18 ms, yet
+  generation takes about 10 ms longer, as in the check's +10 ms a call. The host grammar already overlaps the
+  GPU's decode, so taking it off the host saves no wall time, and the device tables add GPU work per token. The
+  wall step's +12.7 ms is noisy (off seed 1, the last run, is 22 ms under off seed 0), but t_sample is higher in
+  both pairs. So the LOG 11-26 07:28 rule ("equal and not slower") is not met: grammar_gpu stays off, and the
+  11-28 box stays as staged at e577d11. The code stays in the tree, off by default.
+- **r136** (job 30558439, B200 node5501-c1, 07:17 to 07:21; update_capture on, prefetch_encode not yet in it): wall
+  step 327.6 ms fast_only, 325.3 ms fast_prefetch (one seed each). With the thread the draw goes from 17.1 to 0.0
+  ms, but s_encode rises from 5.8 to 22.7 ms (the GIL, as in r135), so t_sample is 15.6 ms higher and the step
+  gains only 2.3 ms, inside the noise. r139 and prefetch_encode (LOG 11-26) have since settled this: the thread
+  also tokenizes, and new configs have fast_puzzle_draw, prefetch_puzzle_draw and prefetch_encode on. Nothing
+  changes.
+- **Slurm.** The controller did not answer from at least 02:31 to before 06:03 on 11-27 ("Unable to contact slurm
+  controller"). All my jobs were intact after it came back.
