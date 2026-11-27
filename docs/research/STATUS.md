@@ -247,6 +247,11 @@ screen runs on the H200.
 
 ## Next
 
+- Next speed item (INBOX ecb6a0f, chosen 11-27 14:00): what is left on the host in an all-on step is setup
+  (10-13 ms), replay_batch (14-16 ms) and s_reward (12-14 ms). First a parts profile that splits replay_batch
+  (draw, encode, fill, allowed) and setup (plan against the rest), then build the replay batch in the prefetch
+  thread after the buffer add, with a same-tensors test (training-neutral). Written after the 11-28 box is staged;
+  it runs on Engaging B200s while the box runs.
 - The 11-18 box ended at about 06:00 EST 11-19 (LOG 11-19 06:32). Every finished result is in the checkout: 33
   runs ok and 13 FAILED lines in its `queue/done.txt`. What it leaves for the next boxes:
   - One native D run per H100 at 65,536-token micro-batches is the planning number: 0.61 to 0.64 s a step, 11,441
