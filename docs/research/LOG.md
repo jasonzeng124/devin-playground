@@ -13214,3 +13214,20 @@ The block began at 11:30Z. The 11:31Z EventBridge schedule launched i-0f8bf0a1a2
   only. **Read (set now):** the median step over steps 100-299, on against off, per seed. prefetch_replay goes on
   in new configs (standing rule c5e94e0) if both seeds are faster and replay_batch drops; if the step does not
   move, it stays off. GPUs: 2 of 6.
+
+## 2026-11-28 17:44 EST: r146 cos12 does not meet the RL arm rule; the box's re-run pair items stopped
+
+**cos12 vs d008rl_ctl (5 paired seeds, dev final_pass_rate).**
+
+| seed | ctl | cos12 | diff |
+|---|---|---|---|
+| 0 | 0.3050 | 0.2783 | -0.0267 |
+| 1 | 0.3200 | 0.3067 | -0.0133 |
+| 2 | 0.2933 | 0.2950 | +0.0017 |
+| 3 | 0.2983 | 0.3317 | +0.0333 |
+| 4 | 0.2967 | 0.3250 | +0.0283 |
+| mean | 0.3027 | 0.3073 | +0.0047 |
+
+The rule needs a mean of at least +0.010 and 4 of 5 seeds positive. cos12 has +0.0047 and 3 of 5, so it is not adopted. The seed-to-seed spread of the differences (-0.027 to +0.033) is as large as the effect being sought.
+
+**Box.** The six FineMath pair items that failed with the no_save quirk had been put back once by the retry. Five of them started again at 22:23Z as full re-runs, using the same seeds as the pair already read and committed in 19d74f9. I stopped those five at 22:44Z by exact pid and took fmkw2_h200 0 out of the queue. Each item has now failed twice and been retried once, so the keeper will not put it back. The freed GPUs took hard2x 0-2 and mini3 0-1. The gate (fmkw2_h200 seeds 3-5) is still running.
