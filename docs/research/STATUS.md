@@ -2,7 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-27 08:04 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-28 07:58 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+
+**The 11-28 H200 box is up (LOG 2026-11-28 07:58).** The 11:31Z schedule launched it; workers started at 11:34Z with every file fetched (no NOT FETCHED), and all eight GPUs train r146's first items (the FineMath pair's six seeds, d008rl_ctl 0 and cos12 0); 28 items queued, none failed. Results are pulled each wake until 11:30Z on 11-29. Engaging: r147 (parts profile) and r129's three packed items are still pending on B200.
 
 **D 008 is the track D holder (LOG 11-26 02:40).** Test 0.3315 ± 0.0125 over five seeds against D 007's 0.2644 (Welch p = 1.4e-5); D's promotion line is now 0.341. **Speed (LOG 11-26 03:3x/03:4x).** compile_update inside update_capture works now: transformers built different attention masks in the capture than in the warm-up; the fix gives the same masks and the H100 check shows 1.37x on the update, rule met. r135 (B200, pending) runs the fixed code. r137/r138 on the H100: prefetch_encode is not slower (on in new configs). Their 0.2 s gap for grammar_fast_path did not hold up in r139, which ran it on and off at the same time (mean +15 ms, signs mixed), so it stays on in new configs (LOG 11-26 04:0x). r140 (same setup, update_capture off): compile_update is faster in all four pairs, mean -101 ms a step (-11 %), -86 ms on the update, 9 GB less peak, so it is on in new configs too (LOG 11-26 04:23). r141: update_capture with it is faster on the step but one of four runs ran out of memory on the 80 GB H100, so it stays off there (H200/B200 later). r142: --ddp-overlap +1.5 to +2.0 percent on 2 H100s, on in the next multi-GPU pretraining (LOG 11-26 04:35). r108 hard2x fourth pair: mean +0.0079 (SE 0.0052) over four pairs, still a standby arm.
 

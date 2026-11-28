@@ -13160,3 +13160,7 @@ checked by its MISSING lines), `check`, and the staged table in `docs/research/b
   config's options (update_capture with compile_update, the prefetches, grammar_fast_path), 300 timed updates,
   seeds 0 and 1. It is timing only. GPUs: 4 of 6 with r129's three pending jobs. The 11-28 box runs from its
   staged code.tgz at e577d11, so it does not change.
+
+## 2026-11-28 07:58 EST: the 11-28 H200 box is up
+
+The block began at 11:30Z. The 11:31Z EventBridge schedule launched i-0f8bf0a1a22801f7f; the other schedules are spent or skipped. Its status at 11:34Z had every marker through `workers_started` and no `NOT FETCHED`; by 12:25Z all eight GPUs had a trainer: d008_fmkw2_h200 0-2 and d008_ctl_h200 0-2 (r129's FineMath pair, end to end) and d008rl_ctl 0 and d008rl_cos12 0 (r146's RL-only arms). 28 of the 36 items are queued; none has failed. Nothing to read yet. On Engaging r147 and r129's three items are still pending (Priority).
