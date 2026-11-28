@@ -13192,3 +13192,25 @@ The block began at 11:30Z. The 11:31Z EventBridge schedule launched i-0f8bf0a1a2
   moves `final` into the weights dir, which a no_save run does not have. Results and clocks are complete. The
   keeper's retry put the six back once; each stops at the script's "already holds a run" guard.
 - r146's RL-only arms, seed 0 (interim; each arm is read after its seeds finish): ctl 0.3050, cos12 0.2783.
+
+## 2026-11-28 14:14 EST: prefetch_replay built (CPU-equivalent); r148 submitted (its B200 benchmark)
+
+- INBOX ecb6a0f (speed, "try harder"). D 008 and new configs use sil_rows 64 with constrain_answer, so each step
+  builds its replayed rows inline before the update (`_replay_batch`: buffer draw, prompt encode, fill, allowed
+  sets; 14-16 ms of an all-on B200 step, LOG 11-27 19:58). New option `prefetch_replay` (off by default): `_Replay.ahead` submits
+  `_replay_batch` to a one-worker thread at the start of the step, on the CPU with the buffer's own tokenizer copy,
+  and the step waits for it at the replay point and moves ids and attention to the device. It is
+  training-equivalent: the buffer is added to only after the update, and the buffer's rng is used only by the draw,
+  so the thread draws what the inline call would. `_grammar`'s cache is now keyed per thread (AnswerGrammar's
+  caches are unlocked dicts).
+- Equivalence on the CPU (two new tests): the thread's batch equals the inline `_replay_batch` over six
+  add-then-draw rounds (ids, attention, prompt width, prefix length and the allowed sets, real SmolLM2 tokenizer,
+  constrain_answer on); and a tiny-model `run` gives the same loss and SIL columns per step with the option on and
+  off (5 steps, the buffer filled from step 1).
+- The code is in a frozen copy (~/speed148) until r147 (job 30759293, pending) has run, because r147 reads the
+  checkout's grpo.py when it starts. It comes into the checkout after that, with ruff and pytest.
+- r148 (job 30858327, mit_preemptable B200, `scripts/research/r148_replay.sh`): r147's profile setup (a B200 config's
+  options on, 300 timed updates) from the copy, prefetch_replay off and on, seeds 0 and 1, interleaved. Timing
+  only. **Read (set now):** the median step over steps 100-299, on against off, per seed. prefetch_replay goes on
+  in new configs (standing rule c5e94e0) if both seeds are faster and replay_batch drops; if the step does not
+  move, it stays off. GPUs: 2 of 6.
