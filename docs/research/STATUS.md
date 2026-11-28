@@ -2,7 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-28 07:58 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-28 12:31 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+
+**FineMath on D 008's base (LOG 2026-11-28 12:31).** r146's H200 pair meets r129's rule: paired dev +0.0178 (2 of 3 positive; fmkw2 0.3256, ctl 0.3078). Not yet a promotion (seed 1 at 0.2817 < 0.341). The gate, seeds 3-5 of d008_fmkw2_h200 on the box (three-seed rule against 0.341), starts about 21:40Z and ends about 04:00Z. r129's B200 jobs are cancelled. RL-only arms: 8 seeds training (ctl and cos12 1-4), then hard2x, mini3, lr18.
 
 **The 11-28 H200 box is up (LOG 2026-11-28 07:58).** The 11:31Z schedule launched it; workers started at 11:34Z with every file fetched (no NOT FETCHED), and all eight GPUs train r146's first items (the FineMath pair's six seeds, d008rl_ctl 0 and cos12 0); 28 items queued, none failed. Results are pulled each wake until 11:30Z on 11-29. Engaging: r147 (parts profile) and r129's three packed items are still pending on B200.
 

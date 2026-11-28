@@ -13164,3 +13164,31 @@ checked by its MISSING lines), `check`, and the staged table in `docs/research/b
 ## 2026-11-28 07:58 EST: the 11-28 H200 box is up
 
 The block began at 11:30Z. The 11:31Z EventBridge schedule launched i-0f8bf0a1a22801f7f; the other schedules are spent or skipped. Its status at 11:34Z had every marker through `workers_started` and no `NOT FETCHED`; by 12:25Z all eight GPUs had a trainer: d008_fmkw2_h200 0-2 and d008_ctl_h200 0-2 (r129's FineMath pair, end to end) and d008rl_ctl 0 and d008rl_cos12 0 (r146's RL-only arms). 28 of the 36 items are queued; none has failed. Nothing to read yet. On Engaging r147 and r129's three items are still pending (Priority).
+
+## 2026-11-28 12:31 EST: r129's FineMath pair on D 008's base meets its rule; an H200 gate is queued on the box
+
+- The 11-28 box finished r146's FineMath pair (end to end, H200, D 008's recipe with and without r116's FineMath
+  mix; LOG 11-27 01:18) between 16:35Z and 17:22Z. Dev (final_pass_rate), paired by seed:
+
+  | seed | fmkw2 | ctl | diff | steps fmkw2 / ctl |
+  |---|---|---|---|---|
+  | 0 | 0.3450 | 0.3183 | +0.0267 | 36,241 / 40,892 |
+  | 1 | 0.2817 | 0.2850 | -0.0033 | 28,135 / 38,045 |
+  | 2 | 0.3500 | 0.3200 | +0.0300 | 42,211 / 39,658 |
+
+  Mean diff +0.0178 (SD 0.0184), 2 of 3 positive; arm means 0.3256 and 0.3078. r129's rule (mean at least +0.015
+  and at least 2 of 3 positive) is met. All six clocks are within budget (20,797 to 20,800 s of 21,600). fmkw2
+  seed 1 made 28,135 steps against 38,045 for its control; not explained yet.
+- It is not a promotion: by the three-seed rule every seed would need dev at least 0.341, and seed 1 has 0.2817.
+- **Gate (set before it runs).** Seeds 3, 4 and 5 of `calibration/research_r146/d008_fmkw2_h200` (the same config,
+  fresh seeds) went to the head of the box's queue at 17:31Z. They are read alone by the three-seed rule: every
+  seed at least 0.341 dev and none collapsed makes a record attempt (`records/v3/track_d/`, five H200 seeds with
+  `run_seed_v3.sh`); otherwise no record from FineMath on this base. They start as the GPUs free (about 21:40Z to
+  22:30Z) and end about 04:00Z. The cost: lr18 seeds 3 and 4 likely no longer fit before the reserve, so lr18 is
+  read on the seeds that run (3 of 3); hardcos was beyond the block already.
+- r129's B200 jobs 30404785, 30404786 and 30423280 are cancelled (r146: cancelled if the box finishes the three
+  pairs); queue/r129_b200.txt is emptied (copy in queue/r129_b200.cancelled_1128.txt).
+- The six pair items show FAILED in the box's done.txt. That is the known no_save quirk: `run_seed_v3.sh` line 82
+  moves `final` into the weights dir, which a no_save run does not have. Results and clocks are complete. The
+  keeper's retry put the six back once; each stops at the script's "already holds a run" guard.
+- r146's RL-only arms, seed 0 (interim; each arm is read after its seeds finish): ctl 0.3050, cos12 0.2783.
