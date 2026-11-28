@@ -13145,3 +13145,18 @@ checked by its MISSING lines), `check`, and the staged table in `docs/research/b
   changes.
 - **Slurm.** The controller did not answer from at least 02:31 to before 06:03 on 11-27 ("Unable to contact slurm
   controller"). All my jobs were intact after it came back.
+
+## 2026-11-27 19:58 EST: r147 submitted (a parts profile of the host time left in an all-on step)
+
+- INBOX ecb6a0f asks for more speed. In an all-on B200 step the host pieces left are setup (10-13 ms),
+  replay_batch (14-16 ms) and s_reward (12-14 ms). To see which piece to move off the critical path, the parts
+  timer (time_update_parts, profiling only) now splits them up:
+  - replay_batch into t_part_rb_draw, rb_encode, rb_fill and rb_allowed;
+  - answer_open_mask into its own part, t_part_answer_open;
+  - setup into setup (token counts, capture binding) and setup_plan (_plan_update).
+  The code is unchanged when the timer is off. A new test checks that the replay batch is the same with the laps
+  on. ruff and pytest pass (239).
+- r147 (job 30759293, mit_preemptable B200, `scripts/research/r147_parts.sh`): r136's profile setup with a B200
+  config's options (update_capture with compile_update, the prefetches, grammar_fast_path), 300 timed updates,
+  seeds 0 and 1. It is timing only. GPUs: 4 of 6 with r129's three pending jobs. The 11-28 box runs from its
+  staged code.tgz at e577d11, so it does not change.

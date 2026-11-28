@@ -1325,6 +1325,20 @@ def test_replay_batch_is_each_stored_puzzles_prompt_followed_by_its_stored_token
         assert batch.ids[row, batch.prompt_width : batch.prompt_width + len(tokens)].tolist() == tokens
 
 
+def test_replay_batch_part_timers_leave_the_batch_and_log_each_piece():
+    tokenizer, config, device = TinyTokenizer(), GRPOConfig(model="tiny", sil_rows=64), torch.device("cpu")
+    batches, parts = [], {"_t": 0.0}
+    for timed in (None, parts):
+        replay = grpo._Replay(8, True, seed=5)
+        replay.add(Puzzle((1, 2), 3, level="L1"), np.array([5, 6, 7], dtype=np.int32))
+        replay.add(Puzzle((4, 5, 6), 15, level="L4"), np.array([9], dtype=np.int32))
+        batches.append(grpo._replay_batch(replay, tokenizer, config, device, timed))
+    assert torch.equal(batches[0].ids, batches[1].ids) and torch.equal(batches[0].attention, batches[1].attention)
+    assert (batches[0].prompt_width, batches[0].prefix_len) == (batches[1].prompt_width, batches[1].prefix_len)
+    for name in ("rb_draw", "rb_encode", "rb_fill", "rb_allowed"):
+        assert parts["t_part_" + name] >= 0.0
+
+
 def test_replayed_rows_weigh_like_policy_gradient_rows_with_advantage_sil_coef():
     """The imitation term is -sil_coef * (the replayed rows' log-probs) / the batch's token count, added to an unchanged RL term."""
     lengths, replay_lengths = [7, 2, 5, 3], [6, 1, 4]

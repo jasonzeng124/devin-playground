@@ -790,14 +790,17 @@ def _replay_rows(config: GRPOConfig) -> tuple[int, float]:
     return (config.hindsight_rows, config.hindsight_coef) if config.hindsight_rows > 0 else (config.sil_rows, config.sil_coef)
 
 
-def _replay_batch(replay: _Replay, tokenizer, config: GRPOConfig, device: torch.device) -> _ReplayBatch | None:
+def _replay_batch(replay: _Replay, tokenizer, config: GRPOConfig, device: torch.device, parts: dict | None = None) -> _ReplayBatch | None:
     """This step's draws from the buffer (None while it is empty). Each row is the stored puzzle's prompt followed
-    by the stored completion tokens, unchanged."""
+    by the stored completion tokens, unchanged. `parts` (time_update_parts): its pieces go to t_part_rb_draw,
+    _encode, _fill and _allowed (`_lap`)."""
     drawn = replay.draw(_replay_rows(config)[0])
     if not drawn:
         return None
     puzzles = [puzzle for puzzle, _ in drawn]
+    _lap(parts, "rb_draw", device)
     encoded, prefix_len = _encode_prompts(tokenizer, puzzles, config, device)
+    _lap(parts, "rb_encode", device)
     width = max(1, max(len(tokens) for _, tokens in drawn))
     completion = torch.full((len(drawn), width), tokenizer.pad_token_id or 0, dtype=torch.long)
     mask = torch.zeros((len(drawn), width), dtype=encoded["attention_mask"].dtype)
@@ -807,7 +810,9 @@ def _replay_batch(replay: _Replay, tokenizer, config: GRPOConfig, device: torch.
     ids = torch.cat([encoded["input_ids"], completion.to(device)], dim=1)
     attention = torch.cat([encoded["attention_mask"], mask.to(device)], dim=1)
     prompt_width = encoded["input_ids"].shape[1]
+    _lap(parts, "rb_fill", device)
     allowed = _allowed_tokens(tokenizer, ids, attention, prompt_width, puzzles, config.think_budget) if config.constrain_answer else None
+    _lap(parts, "rb_allowed", device)
     return _ReplayBatch(ids, attention, prompt_width, prefix_len, allowed)
 
 
@@ -1260,9 +1265,10 @@ def _update(
     if bonus:  # the bonus is a mean over the updated rows' tokens
         bonus_tokens = dist.all_reduce_sum_(completion_valid[active].sum()).clamp_min(1)
     plan = None
+    _lap(parts, "setup", device)  # before the plan: token counts, the capture's gradient binding
     if config.update_host_index:
         plan = _plan_update(completion_valid, active, generated, attention, prompt_width, prefix_len, config, allowed, replayed)
-    _lap(parts, "setup", device)
+    _lap(parts, "setup_plan", device)
     for sub in (_micro_batches(completion_valid[active], prompt_width, config) if plan is None else plan[0]):
         index = None if plan is None else sub
         if index is None:
@@ -1487,9 +1493,10 @@ def grpo_step(
     allowed = (_allowed_tokens(tokenizer, generated, attention, prompt_width, expanded, config.think_budget, sampler_allowed)
                if config.constrain_answer else None)
     _lap(parts, "allowed", device)
-    replayed = _replay_batch(replay, tokenizer, config, device) if replay is not None else None
+    replayed = _replay_batch(replay, tokenizer, config, device, parts) if replay is not None else None
+    _lap(parts, "replay_batch", device)  # with replay, only the empty-buffer steps' time (the rest is in t_part_rb_*)
     pg_skip = answer_open_mask(tokenizer, generated, attention, prompt_width) if config.mask_answer_open else None
-    _lap(parts, "replay_batch", device)
+    _lap(parts, "answer_open", device)
     loss, kl, entropy_total, token_count, mismatch, grad_norm = _update(
         model, ref_model, generated, attention, advantages, prompt_width, prefix_len, config, optimizer, device, dist, allowed, sampler_lp,
         replayed, lm, pg_skip, parts,
