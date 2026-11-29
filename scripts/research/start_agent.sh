@@ -28,6 +28,10 @@
 # the idle check waits SLOW_MIN minutes (default 300) instead of STALE_MIN. So the agent wakes
 # about every 5 hours. Delete the file, or let the time pass, to go back to normal.
 # DRY_RUN=1 prints what the idle check would do without sending anything.
+# Login: since 2026-11-29 the agent runs on the long-lived Claude token in ~/.config/cnc/claude.env
+# (maintainer's request). That file is private: never read, print or copy it. It is loaded inside
+# the tmux command, so the token never appears on a command line, and Claude Code keeps it out of
+# the agent's own shell commands. Without the file, the agent falls back to the /login credentials.
 set -u
 A=$HOME/rlvr-screens/agent
 END=2026-12-19
@@ -60,8 +64,9 @@ if tmux has-session -t =research 2>/dev/null; then
 fi
 m=claude-opus-5-5
 e=high
-echo "$(date -Is) starting research agent on $m (effort $e)" >>"$A/starts.log"
+tok=$HOME/.config/cnc/claude.env
+echo "$(date -Is) starting research agent on $m (effort $e, login: $([[ -r $tok ]] && echo token || echo /login))" >>"$A/starts.log"
 resume=""
 [[ -s $A/session_id ]] && resume="--resume $(<"$A/session_id")"
 tmux new-session -d -s research -c "$HOME/rlvr-screens" \
-  "CLAUDE_CODE_AUTO_COMPACT_WINDOW=${COMPACT_WINDOW:-150000} $HOME/.local/bin/claude $resume --model "$m" --effort "$e" --dangerously-skip-permissions -n research $(printf %q "$PROMPT"); sleep 600"
+  "if [ -r $tok ]; then set -a; . $tok; set +a; fi; CLAUDE_CODE_AUTO_COMPACT_WINDOW=${COMPACT_WINDOW:-150000} $HOME/.local/bin/claude $resume --model "$m" --effort "$e" --dangerously-skip-permissions -n research $(printf %q "$PROMPT"); sleep 600"
