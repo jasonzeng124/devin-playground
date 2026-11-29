@@ -2,9 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-29 02:21 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-29 04:19 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
 
-**Now (11-29 early).** The box (block ends 11:30Z on 11-29) runs its last eight RL-only seeds: hard2x 3-4, mini3 2-4 and lr18 0-2, ending about 09:15-09:45Z. lr18 3-4 and hardcos did not get a slot. hard2x and mini3 are read on five pairs and lr18 on three against d008rl_ctl when they finish (r146 arm rule: paired mean >= +0.010, 4 of 5 positive, 3 of 3 on three). r146 cos12 is not adopted (+0.0047, 3 of 5; LOG 2026-11-28 17:44). The FineMath gate failed (below). r147 is read (LOG 2026-11-29 00:01): about 45 ms of serial host time is left in a 282 ms all-on B200 step (replay batch 13.5, s_reward 12.3, setup_plan 9.6, encode + decode 9). prefetch_replay is in the checkout, off by default; r148 (its B200 benchmark, from the frozen copy ~/speed148) is pending, and it goes on in new configs only if both seeds are faster and replay_batch drops. Engaging: five GPU slots free.
+**Now (11-29 morning).** The 11-28 box's block is over; every r146 RL-only arm is read and none meets the arm rule (LOG 2026-11-29 04:18): hard2x -0.0003 (3 of 5), mini3 +0.0077 (4 of 5, under +0.010), lr18 +0.0211 (2 of 3; seeds 3-4 never ran), cos12 +0.0047 (3 of 5). hardcos is dropped. r150 finishes lr18's five-seed design on Engaging: seeds 3 and 4, lr18 and an Engaging control each (queue r150_h200, 4 H200 workers pending); lr18 meets the rule only if both new pairs are positive and the five-pair mean stays >= +0.010, and then goes to a three-seed gate against D's line 0.341. The FineMath gate failed (below). r147 is read (LOG 2026-11-29 00:01): about 45 ms of serial host time is left in a 282 ms all-on B200 step. r148 (prefetch_replay benchmark, frozen copy ~/speed148) and r149 (track A's update without activation checkpointing, frozen copy ~/speed149) are pending. Engaging: 6 of 6 GPU slots used (all pending).
 
 **FineMath on D 008's base: gate failed (LOG 2026-11-28, f37aee8).** r146's H200 pair had met r129's rule (paired dev +0.0178), but the three-seed gate on the box, seeds 3-5 of d008_fmkw2_h200, gave 0.315, 0.343 and 0.312 against the line 0.341. Six-seed mean 0.3244 (+0.013 over D 008's dev 0.311). No FineMath record on D 008's base.
 
