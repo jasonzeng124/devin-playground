@@ -28,7 +28,7 @@ source /home/zjason/orcd/pool/vllm-venv/bin/activate
 module load cuda/13.0.1
 export VLLM_USE_FLASHINFER_SAMPLER=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HOME=$HOME/.cache/huggingface \
   HF_HUB_OFFLINE=1 PYTHONPATH=$PWD OMP_NUM_THREADS=8
-python -c "import rlvr_speedrun.grpo as g; assert g.__file__.startswith('/home/zjason/speed148/'), g.__file__; assert hasattr(g.GRPOConfig, 'prefetch_replay')" || exit 4
+python -c "import rlvr_speedrun.grpo as g; assert '/speed148/rlvr_speedrun/' in g.__file__, g.__file__; assert hasattr(g.GRPOConfig, 'prefetch_replay')" || exit 4
 for seed in 0 1; do
   for arm in off on; do
     O=$R/rb_$arm/seeds/$seed

@@ -13349,3 +13349,14 @@ The 11-28 box's block ended at 11:30Z with every worker done (23 items ok, 14 fa
 ## 2026-11-29 05:19 EST: r150's preemptable workers hit a bad H200 node; requeued once
 
 Workers 30935370, 30935372 and 30935373 all landed on node4301, where `cudaGetDeviceCount()` fails ("CUDA requested but no CUDA device is available") although nvidia-smi names an H200. Every item failed within 40 s and nothing trained. A host failure, so the four items are put back once (queue `r150_h200` rewritten with all four) and three new preemptable workers exclude node4301 as well as node5100: 30938643, 30938644, 30938646. Worker 30935369 (mit_normal_gpu) is still pending. The rule from 04:18 is unchanged.
+
+## 2026-11-29 09:22 EST: r148 failed on its own path check; fixed and resubmitted
+
+- r148 (30858327, B200 node5600-c1) stopped 42 s in, before any timing: the script's check that grpo is the frozen
+  copy compared `__file__` against `/home/zjason/speed148/`, but the import resolves `/home` to
+  `/orcd/home/002/zjason`. The check now looks for `/speed148/rlvr_speedrun/` in the path. Nothing else in the
+  script or in ~/speed148 changed. Resubmitted as 30951378 (preemptable B200, same exclusions); the read is as set
+  in LOG 2026-11-28.
+- r150: worker 30938646 landed on node5102 (an H200 NVL) and exited at its GPU check without taking an item; no
+  item was lost. 30948411 (preemptable H200, also excluding node5102) replaces it. Seeds 3 of both arms train
+  (30938643 on node4900, 30938644 on node4802).
