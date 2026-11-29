@@ -13300,3 +13300,22 @@ The rule needs a mean of at least +0.010 and 4 of 5 seeds positive. cos12 has +0
   built and checked in a frozen copy) is copied in unchanged: grpo.py, tests/test_fast_rollout.py and
   tests/test_grpo.py. It is off by default. It goes on in new configs only if r148 meets its pre-registered read.
   r148 runs from its frozen copy, so it is not affected.
+
+## 2026-11-29 02:24 EST: r149 submitted (track A's update on the H200 without activation checkpointing); plan for the free slots
+
+- Why track A. Track A's step is time-bound (A 007 stops at 467 of its 583 scheduled steps) and its update is about 40 %
+  of the step, two thirds of it the backward (r103, H100). Track A runs with activation checkpointing, which repeats the
+  body's forward inside the backward. On the 80 GB H100 turning it off ran out of memory at 8,192-token micro-batches
+  (r103); the H200 (141 GB, vLLM keeps 35 %) was never tried. These options are same-maths, so by the speed rule (INBOX,
+  11-25) they need an equivalence check and a benchmark, not seed screens.
+- r149 (normal H200 job 30927337, 2.5 h; `scripts/research/r149_a_memory.sh`, run from the frozen copy ~/speed149):
+  A 007's config, Qwen3-1.7B-Base, seed 0, 40 timed updates per arm and one profiled, parts timer on. Arms: the control
+  (checkpointing on, 8,192 tokens), checkpointing off, off with the shared group prompt (`share_group_prompt`, in D 008),
+  and off with the shared prompt at 16,384 tokens.
+- Read, set before the run: update seconds per 1,000 update tokens, median over steps 5-40. An arm counts if it is at
+  least 10 % under the control and its `gpu_mem_gb` stays at or under 135 GB. Equivalence: step 1 samples the same
+  completions in every arm (same weights and seed), so its loss and grad_norm must match the control's within bf16
+  tolerance. If an arm counts, it goes into new track A configs, and the step it buys is about 0.4 x its update saving.
+- Track D: the next five-seed stack is planned when the box's hard2x, mini3 and lr18 seeds are read (about 04:30-05:00
+  EST). The candidates are FineMath (+0.013 over six seeds) with whichever RL arm meets its rule. r148 (prefetch_replay
+  benchmark) is still pending on B200s.
