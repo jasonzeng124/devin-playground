@@ -29,7 +29,7 @@ from transformers import StaticCache
 
 from . import benchmark
 from .constrained import OPEN, AnswerGrammar, mask_logits, open_token_ids, token_strings
-from .countdown import LEVELS, level, safe_eval, split_prompt, verify
+from .countdown import LEVELS, _safe_eval_cached, level, safe_eval, split_prompt, verify
 from .data import load_puzzles, train_puzzle_stream
 from .distributed import SINGLE, Dist, destroy, init_from_env
 from .eval import aggregate_results
@@ -108,6 +108,10 @@ class GRPOConfig:
     # encode, the fill and, with constrain_answer, their allowed sets) on a background thread while the step samples,
     # on the CPU with its own tokenizer copy, then move them to the device; the same draws and the same tensors
     prefetch_replay: bool = False
+    # the step's reward parses each distinct answer expression once (`countdown._safe_eval_cached`, shared by `verify`
+    # and the shaping term's `partial_credit`) instead of twice per row; the same rewards, less host time on the step's
+    # critical path (LOG 2026-11-29: s_reward, 12 ms of a 282 ms B200 step)
+    fast_reward: bool = False
     adv_norm: str = "std"
     # multiplies the positive advantages (W-REINFORCE, Zhu et al. 2025): below 1 damps the push toward sampled
     # solutions, which narrows the policy, and keeps the push away from failures; 1 = unchanged
@@ -662,7 +666,8 @@ def _sample_batch(model, tokenizer, puzzles, config: GRPOConfig, device: torch.d
     completions = tokenizer.batch_decode(generated[:, prompt_width:], skip_special_tokens=True)
     _lap(parts, "s_decode", device)
     expanded = [puzzle for puzzle in puzzles for _ in range(config.group_size)]
-    results = [verify(text, puzzle) for text, puzzle in zip(completions, expanded)]
+    fast = {"cache": True} if config.fast_reward else {}  # off: the calls exactly as before
+    results = [verify(text, puzzle, **fast) for text, puzzle in zip(completions, expanded)]
     if config.malformed_reward is None:
         values = [r.reward for r in results]
     else:
@@ -672,7 +677,7 @@ def _sample_batch(model, tokenizer, puzzles, config: GRPOConfig, device: torch.d
         solved = [any(r.correct for r in results[i - i % g : i - i % g + g]) for i in range(len(results))]
         values = [config.malformed_reward_solved if r.malformed and s else v for v, r, s in zip(values, results, solved)]
     if config.shaping:
-        values = [v + config.shaping * partial_credit(r, p) for v, r, p in zip(values, results, expanded)]
+        values = [v + config.shaping * partial_credit(r, p, **fast) for v, r, p in zip(values, results, expanded)]
     if config.process_reward:
         assert config.process_reward + 0.99 * config.shaping < 1.0, "a wrong answer must stay below a correct one"
         values = [v + config.process_reward * process_credit(t, p) for v, t, p in zip(values, completions, expanded)]
@@ -1708,7 +1713,7 @@ def _check_shardable(config: GRPOConfig, dist: Dist) -> None:
         raise ValueError(f"prompts_per_step={config.prompts_per_step} must be divisible by the number of ranks ({dist.world_size})")
 
 
-def partial_credit(result, puzzle) -> float:
+def partial_credit(result, puzzle, cache: bool = False) -> float:
     """In [0, 1) for a well-formed wrong answer (0 for correct or malformed ones). An expression that
     uses exactly the puzzle's numbers earns 0.5 plus up to 0.5 for closeness to the target; one with
     two or more numbers but the wrong multiset earns 0.25 x their overlap; a bare number earns nothing.
@@ -1716,10 +1721,15 @@ def partial_credit(result, puzzle) -> float:
     puzzle number (docs/v3_design.md)."""
     if result.correct or result.malformed or result.expression is None:
         return 0.0
-    try:
-        value, leaves = safe_eval(result.expression)
-    except ValueError:
-        return 0.0
+    if cache:  # fast_reward: verify's parse of the same expression, kept
+        value, leaves, _, error = _safe_eval_cached(result.expression)
+        if error is not None:
+            return 0.0
+    else:
+        try:
+            value, leaves = safe_eval(result.expression)
+        except ValueError:
+            return 0.0
     if sorted(leaves) == sorted(puzzle.numbers):
         closeness = max(0.0, 1.0 - abs(float(value) - puzzle.target) / max(abs(puzzle.target), 1))
         return min(0.99, 0.5 + 0.5 * closeness)

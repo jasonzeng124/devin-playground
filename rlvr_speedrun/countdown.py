@@ -288,6 +288,20 @@ def safe_eval(expression: str, ops_used: set[str] | None = None) -> tuple[Fracti
     return value, leaves
 
 
+@lru_cache(maxsize=1 << 16)
+def _safe_eval_cached(expression: str) -> tuple:
+    """`safe_eval(expression, ops_used)`'s outcome, kept: (value, leaves as a tuple, ops_used as a frozenset, None), or
+    (None, None, None, message) when it raises ValueError. `verify(cache=True)` and `partial_credit(cache=True)` share
+    it, so a step parses each distinct expression once (the shaping term re-parsed every one, and a group's rows often
+    repeat an answer)."""
+    ops_used: set[str] = set()
+    try:
+        value, leaves = safe_eval(expression, ops_used)
+    except ValueError as e:
+        return None, None, None, str(e)
+    return value, tuple(leaves), frozenset(ops_used), None
+
+
 def extract_expression(response: str) -> str | None:
     """Pull the candidate expression out of a model response. Prefers the
     last <answer> block; falls back to the last non-empty line, with an
@@ -304,21 +318,28 @@ def extract_expression(response: str) -> str | None:
     return cand or None
 
 
-def verify(response: str, puzzle: Puzzle) -> VerifyResult:
+def verify(response: str, puzzle: Puzzle, cache: bool = False) -> VerifyResult:
     """Binary reward with a small malformed-output penalty.
 
     correct   -> +1.0
     parseable but wrong (wrong value or wrong number usage) -> 0.0
     unparseable / not a valid arithmetic expression -> -0.1
+
+    cache=True (`GRPOConfig.fast_reward`) takes the parse from `_safe_eval_cached`; the same result.
     """
     expr = extract_expression(response)
     if expr is None:
         return VerifyResult(MALFORMED_PENALTY, False, True, "no expression found")
-    ops_used: set[str] = set()
-    try:
-        value, leaves = safe_eval(expr, ops_used)
-    except ValueError as e:
-        return VerifyResult(MALFORMED_PENALTY, False, True, str(e), expression=expr)
+    if cache:
+        value, leaves, ops_used, error = _safe_eval_cached(expr)
+        if error is not None:
+            return VerifyResult(MALFORMED_PENALTY, False, True, error, expression=expr)
+    else:
+        ops_used = set()
+        try:
+            value, leaves = safe_eval(expr, ops_used)
+        except ValueError as e:
+            return VerifyResult(MALFORMED_PENALTY, False, True, str(e), expression=expr)
     if not ops_used <= set(puzzle.ops):
         return VerifyResult(INCORRECT_REWARD, False, False, f"operators {sorted(ops_used - set(puzzle.ops))} not allowed", expr, value)
     if sorted(leaves) != sorted(puzzle.numbers):
