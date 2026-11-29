@@ -2,11 +2,11 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-28 20:20 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-29 02:21 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
 
-**Now (11-28 evening).** The box runs eight items: the FineMath gate (d008_fmkw2_h200 seeds 3-5, ends about 04:00-05:00Z on 11-29; all three must reach dev 0.341 with none collapsed), hard2x 0-2 and mini3 0-1. Their next eight (hard2x 3-4, mini3 2-4, lr18 0-2) start as these finish, by 06:00Z. lr18 3-4 and hardcos would not get a slot. r146 cos12 is not adopted: +0.0047 over five pairs, 3 of 5 positive (LOG 2026-11-28 17:44). The retry had restarted five finished pair items as full re-runs; they were stopped at 22:44Z. Engaging: r147 (parts profile) and r148 (prefetch_replay benchmark, from the frozen copy ~/speed148) are pending on B200; prefetch_replay moves into the checkout after r147 has run. The four free Engaging GPU slots are held for the FineMath record until the gate is read (about 23:30 EST); if it fails, they take post-box screens.
+**Now (11-29 early).** The box (block ends 11:30Z on 11-29) runs its last eight RL-only seeds: hard2x 3-4, mini3 2-4 and lr18 0-2, ending about 09:15-09:45Z. lr18 3-4 and hardcos did not get a slot. hard2x and mini3 are read on five pairs and lr18 on three against d008rl_ctl when they finish (r146 arm rule: paired mean >= +0.010, 4 of 5 positive, 3 of 3 on three). r146 cos12 is not adopted (+0.0047, 3 of 5; LOG 2026-11-28 17:44). The FineMath gate failed (below). r147 is read (LOG 2026-11-29 00:01): about 45 ms of serial host time is left in a 282 ms all-on B200 step (replay batch 13.5, s_reward 12.3, setup_plan 9.6, encode + decode 9). prefetch_replay is in the checkout, off by default; r148 (its B200 benchmark, from the frozen copy ~/speed148) is pending, and it goes on in new configs only if both seeds are faster and replay_batch drops. Engaging: five GPU slots free.
 
-**FineMath on D 008's base (LOG 2026-11-28 12:31).** r146's H200 pair meets r129's rule: paired dev +0.0178 (2 of 3 positive; fmkw2 0.3256, ctl 0.3078). Not yet a promotion (seed 1 at 0.2817 < 0.341). The gate, seeds 3-5 of d008_fmkw2_h200 on the box (three-seed rule against 0.341), starts about 21:40Z and ends about 04:00Z. r129's B200 jobs are cancelled. RL-only arms: 8 seeds training (ctl and cos12 1-4), then hard2x, mini3, lr18.
+**FineMath on D 008's base: gate failed (LOG 2026-11-28, f37aee8).** r146's H200 pair had met r129's rule (paired dev +0.0178), but the three-seed gate on the box, seeds 3-5 of d008_fmkw2_h200, gave 0.315, 0.343 and 0.312 against the line 0.341. Six-seed mean 0.3244 (+0.013 over D 008's dev 0.311). No FineMath record on D 008's base.
 
 **The 11-28 H200 box is up (LOG 2026-11-28 07:58).** The 11:31Z schedule launched it; workers started at 11:34Z with every file fetched (no NOT FETCHED), and all eight GPUs train r146's first items (the FineMath pair's six seeds, d008rl_ctl 0 and cos12 0); 28 items queued, none failed. Results are pulled each wake until 11:30Z on 11-29. Engaging: r147 (parts profile) and r129's three packed items are still pending on B200.
 
@@ -143,7 +143,8 @@ in their README. Hindsight relabelling stays out of records and promotion screen
 | A | `records/v3/track_a/004_ladder_constrained_h200` | 0.2671 ± 0.0565 | 0.255 | held before A 006 |
 | A | `records/v3/track_a/005_fp32_mal0_cos500_s400` | 0.3400 ± 0.0815 | 0.313 | valid, not a record (Welch vs A 004 p = 0.072) |
 | A | `records/v3/track_a/002_fp32_skip_cosine` | 0.2784 ± 0.0904 | | valid, short of A 004 (p = 0.41) |
-| D | `records/v3/track_d/007_dm_math_sil64c05_batched_muon56` | 0.2644 ± 0.0076 | 0.251 | **holder** (Welch vs D 006 p = 0.0226; self-imitation) |
+| D | `records/v3/track_d/008_native_fused46_lr12e-6` | 0.3315 ± 0.0125 | 0.311 | **holder** (Welch vs D 007 p = 1.4e-5; native sampler) |
+| D | `records/v3/track_d/007_dm_math_sil64c05_batched_muon56` | 0.2644 ± 0.0076 | 0.251 | held before D 008 (Welch vs D 006 p = 0.0226; self-imitation) |
 | D | `records/v3/track_d/006_dm_math_fp32_shape05_lr6e-6_sil64c05` | 0.2444 ± 0.0158 | 0.229 | held before D 007 (Welch vs D 005 p = 0.045; self-imitation) |
 | D | `records/v3/track_d/005_dm_math_fp32_shape05_lr6e-6` | 0.2150 ± 0.0287 | 0.201 | held before D 006 (Welch vs D 004 p = 0.0034) |
 | D | `records/v3/track_d/004_dm_math_fp32_h200_warm` | 0.1552 ± 0.0217 | 0.159 | held before D 005 |
