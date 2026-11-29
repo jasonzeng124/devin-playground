@@ -13,6 +13,7 @@ import random
 import re
 import shutil
 import subprocess
+import threading
 import time
 import weakref
 from collections import Counter
@@ -103,6 +104,10 @@ class GRPOConfig:
     # with prefetch_puzzle_draw: the draw thread also tokenizes the next step's prompts (this rank's shard, on its own
     # copy of the tokenizer), so the prompts' encode leaves the step too; the same tensors (LOG 2026-11-25 23:13)
     prefetch_encode: bool = False
+    # with sil_rows (or hindsight_rows): build the step's replayed rows (`_replay_batch`: the buffer draw, the prompts'
+    # encode, the fill and, with constrain_answer, their allowed sets) on a background thread while the step samples,
+    # on the CPU with its own tokenizer copy, then move them to the device; the same draws and the same tensors
+    prefetch_replay: bool = False
     adv_norm: str = "std"
     # multiplies the positive advantages (W-REINFORCE, Zhu et al. 2025): below 1 damps the push toward sampled
     # solutions, which narrows the policy, and keeps the push away from failures; 1 = unchanged
@@ -731,6 +736,7 @@ class _Replay:
         self.pools: dict[str, list] = {}
         self.added: Counter = Counter()  # per pool, entries ever added (the next slot to overwrite once it is full)
         self.rng = random.Random(seed)  # its own stream, so the puzzle mix draws as it does without replay
+        self._pool, self._tokenizer = None, None  # prefetch_replay's thread and tokenizer copy, made on first use
 
     def __len__(self) -> int:
         return sum(len(pool) for pool in self.pools.values())
@@ -743,6 +749,15 @@ class _Replay:
         else:
             pool[self.added[key] % self.capacity] = (puzzle, tokens)  # the oldest entry
         self.added[key] += 1
+
+    def ahead(self, tokenizer, config: GRPOConfig):
+        """prefetch_replay: a future of `_replay_batch` (on the CPU, on this buffer's own tokenizer copy) started now.
+        The caller starts it before the step samples and waits for it before the update, and the step adds to the
+        buffer only after its update, so the draw sees the buffer and the rng as the inline draw does."""
+        if self._pool is None:
+            self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="replay")
+            self._tokenizer = copy.deepcopy(tokenizer)
+        return self._pool.submit(_replay_batch, self, self._tokenizer, config, torch.device("cpu"))
 
     def draw(self, n: int) -> list:
         """Up to `n` entries: each draw picks a pool uniformly among those holding anything, then the pool gives
@@ -1389,7 +1404,7 @@ _GRAMMARS: dict = {}
 
 
 def _grammar(tokenizer) -> AnswerGrammar:
-    key = tokenizer.name_or_path
+    key = (tokenizer.name_or_path, threading.get_ident())  # one per thread (prefetch_replay): its caches are not locked
     if key not in _GRAMMARS:
         _GRAMMARS[key] = AnswerGrammar(token_strings(tokenizer), open_token_ids(tokenizer))
     return _GRAMMARS[key]
@@ -1455,6 +1470,7 @@ def grpo_step(
     `config.hindsight_rows` (unranked screens only) it adds the samples `hindsight_puzzle` relabels instead."""
     t0 = _now(device)
     parts = {"_t": t0} if config.time_update_parts else None
+    replay_ahead = replay.ahead(tokenizer, config) if replay is not None and config.prefetch_replay else None
     generated, attention, completions, expanded, rewards, prompt_width, prefix_len, malformed, sampler_lp, correct = _sample_batch(
         model, tokenizer, puzzles, config, device, caches, parts, encoded_ahead
     )
@@ -1493,8 +1509,13 @@ def grpo_step(
     allowed = (_allowed_tokens(tokenizer, generated, attention, prompt_width, expanded, config.think_budget, sampler_allowed)
                if config.constrain_answer else None)
     _lap(parts, "allowed", device)
-    replayed = _replay_batch(replay, tokenizer, config, device, parts) if replay is not None else None
-    _lap(parts, "replay_batch", device)  # with replay, only the empty-buffer steps' time (the rest is in t_part_rb_*)
+    if replay_ahead is not None:  # the thread's batch, moved to the device (the wait and the copy are this part's time)
+        replayed = replay_ahead.result()
+        if replayed is not None:
+            replayed = replace(replayed, ids=replayed.ids.to(device), attention=replayed.attention.to(device))
+    else:
+        replayed = _replay_batch(replay, tokenizer, config, device, parts) if replay is not None else None
+    _lap(parts, "replay_batch", device)  # inline replay: only the empty-buffer steps' time (the rest is in t_part_rb_*)
     pg_skip = answer_open_mask(tokenizer, generated, attention, prompt_width) if config.mask_answer_open else None
     _lap(parts, "answer_open", device)
     loss, kl, entropy_total, token_count, mismatch, grad_norm = _update(

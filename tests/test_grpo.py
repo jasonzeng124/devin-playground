@@ -1759,6 +1759,35 @@ def test_run_prefetch_encode_gives_the_same_steps(monkeypatch, tmp_path):
     assert on_loss == off_loss
 
 
+def test_run_prefetch_replay_gives_the_same_steps(monkeypatch, tmp_path):
+    """run with sil_rows and prefetch_replay: the same logged losses and replay stats as without it, and the update
+    gets the thread's batch on the step's device."""
+    model, _, _ = _patch_tiny_training(monkeypatch, tmp_path)
+    start = copy.deepcopy(model.state_dict())  # both runs train the one patched model from the same weights
+    puzzles = [Puzzle((1, 2), 3, level="L1"), Puzzle((1, 2), 3, level="L4")]  # the first sample of each group solves it
+    monkeypatch.setattr(grpo, "_train_streams", lambda config, offset=0: (itertools.cycle(puzzles), [itertools.cycle(puzzles)] * 2))
+
+    def logged(ahead):
+        name = "on" if ahead else "off"
+        config = GRPOConfig(model="tiny", group_size=2, prompts_per_step=2, max_new_tokens=4, max_steps=5, eval_every=100,
+                            eval_limit=1, kl_coef=0.0, no_save=True, sil_rows=3, sil_coef=0.5, sil_buffer=3,
+                            prefetch_replay=ahead, out_dir=str(tmp_path / name))
+        model.load_state_dict(start)
+        model.train()  # as a fresh model is (a run leaves it in eval mode)
+        torch.manual_seed(0)
+        run(config)
+        rows = [json.loads(line) for line in open(tmp_path / name / "train_log.jsonl")]
+        return [{k: r.get(k) for k in ("loss", "sil_rows", "sil_nll", "sil_added", "sil_buffer")} for r in rows]
+
+    off = logged(False)
+    threads = []
+    real = grpo._Replay.ahead
+    monkeypatch.setattr(grpo._Replay, "ahead", lambda self, *args: threads.append(1) or real(self, *args))
+    on = logged(True)
+    assert len(off) == 5 and sum(r["sil_rows"] for r in off) >= 8 and off[-1]["sil_buffer"] == 6  # both pools full
+    assert on == off and len(threads) == 5
+
+
 def test_run_prefetch_puzzle_draw_gives_the_same_steps_and_resumes(monkeypatch, tmp_path):
     """run with prefetch_puzzle_draw: every step's puzzles equal those without it, through an interruption and a
     resume from the saved state (whose mix rng must not include the thread's draw ahead)."""

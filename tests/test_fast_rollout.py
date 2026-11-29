@@ -217,3 +217,35 @@ def test_allowed_tokens_recomputes_rows_whose_valid_tokens_are_not_the_sampled_p
     out = grpo._allowed_tokens(tokenizer, generated, attention, 1, puzzles, 0, sampled)
     assert out[0] == ["a", "b"]
     assert out[1] == grpo._allowed_tokens(tokenizer, generated, attention, 1, puzzles)[1]
+
+
+def test_prefetch_replay_builds_the_inline_replay_batch(tokenizer):
+    """prefetch_replay: the thread's batch (on the CPU, on the buffer's tokenizer copy) equals `_replay_batch` on a
+    buffer holding the same entries, draw after draw with adds between them, allowed sets included."""
+    import copy
+
+    import numpy as np
+
+    from rlvr_speedrun import grpo
+
+    tokenizer = copy.deepcopy(tokenizer)
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token  # as load_tokenizer does
+    config = grpo.GRPOConfig(model="tiny", sil_rows=3, constrain_answer=True, think_budget=6)
+    texts = [f"so {OPEN}3+7{CLOSE}", f"{OPEN}(4*5)-6{CLOSE}", f"hmm 2 {OPEN}9-2", "no answer here"]
+    entries = [(Puzzle(numbers, target, ops=ops, level=level), np.array(tokenizer.encode(text, add_special_tokens=False), dtype=np.int32))
+               for (numbers, target, ops, level), text in zip([((3, 7), 10, "+-", "L1"), ((4, 5, 6), 14, "+-*", "L4"),
+                                                               ((9, 2), 7, "+-", "L1"), ((1, 2), 3, "+", "L4")], texts)]
+    inline, ahead = grpo._Replay(8, True, seed=3), grpo._Replay(8, True, seed=3)
+    assert ahead.ahead(tokenizer, config).result() is None  # empty, as inline
+    constrained = 0
+    for i in range(6):
+        for replay in (inline, ahead):
+            replay.add(*entries[i % len(entries)])
+        want = grpo._replay_batch(inline, tokenizer, config, torch.device("cpu"))
+        got = ahead.ahead(tokenizer, config).result()
+        assert torch.equal(got.ids, want.ids) and torch.equal(got.attention, want.attention)
+        assert (got.prompt_width, got.prefix_len, got.allowed) == (want.prompt_width, want.prefix_len, want.allowed)
+        constrained += sum(a is not None for row in want.allowed for a in row)
+    assert constrained > 10 and ahead._pool is not None and ahead._tokenizer is not tokenizer
+

@@ -13256,3 +13256,47 @@ The rule needs a mean of at least +0.010 and 4 of 5 seeds positive. cos12 has +0
 - Next: the box runs the RL-only arms to the end of the block (hard2x 3-4, mini3 2-4, lr18 0-2; hardcos and lr18 3-4
   will not start). The four Engaging GPU slots held for a record are free again; what goes on them is decided at the
   next full wake.
+
+## 2026-11-29 00:01 EST: r147 read (where an all-on B200 step's host time goes); prefetch_replay ported into the tree
+
+- **r147** (job 30759293, B200 node5600-c1, 04:34Z to 04:40Z; `scripts/research/r147_parts.sh`). It is timing
+  only: a B200 config's options, the parts timer on, 300 timed updates, seeds 0 and 1. These are medians over steps
+  100-299, in ms (the timer's syncs add a little to every part):
+
+  | part | seed 0 | seed 1 |
+  |---|---|---|
+  | step | 284.0 | 280.6 |
+  | t_sample | 150.7 | 150.9 |
+  | s_generate | 131.3 | 131.0 |
+  | (s_mask_cpu, inside s_generate) | 66.9 | 68.7 |
+  | s_reward | 12.4 | 12.2 |
+  | s_encode | 5.2 | 5.2 |
+  | s_decode | 3.8 | 3.8 |
+  | t_update | 124.9 | 123.7 |
+  | bwd | 39.2 | 38.6 |
+  | fwd_body | 26.5 | 25.9 |
+  | sil | 25.9 | 25.9 |
+  | setup_plan | 9.7 | 9.4 |
+  | rb_allowed | 7.2 | 7.3 |
+  | rb_encode | 5.6 | 5.6 |
+  | fwd_head | 3.4 | 3.3 |
+  | fwd_mask | 2.7 | 2.7 |
+  | opt | 1.8 | 1.7 |
+  | rb_fill | 0.6 | 0.6 |
+  | rb_draw | 0.1 | 0.1 |
+
+- The read. The serial host pieces left in a step are:
+  - the replay batch, 13.5 ms (rb_allowed, rb_encode, rb_fill, rb_draw). r148's prefetch_replay moves it to a
+    thread; its benchmark is pending.
+  - s_reward, 12.3 ms.
+  - setup_plan (`_plan_update`), 9.6 ms. Part of it plans the replayed rows, which are known before the step
+    samples, so prefetch_replay's thread could plan them too.
+  - s_encode plus s_decode, 9 ms.
+
+  Together that is about 45 ms of a 282 ms step. s_mask_cpu already overlaps the decode (r143), so it is not on
+  this list. The next speed change follows r148's read: if the thread pays, it also builds the replayed rows' half of
+  the plan; s_reward comes after that.
+- **prefetch_replay in the tree.** r147 no longer reads the checkout's grpo.py, so prefetch_replay (LOG 11-28,
+  built and checked in a frozen copy) is copied in unchanged: grpo.py, tests/test_fast_rollout.py and
+  tests/test_grpo.py. It is off by default. It goes on in new configs only if r148 meets its pre-registered read.
+  r148 runs from its frozen copy, so it is not affected.
