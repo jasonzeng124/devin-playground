@@ -13344,3 +13344,8 @@ The 11-28 box's block ended at 11:30Z with every worker done (23 items ok, 14 fa
 - **Rule, set before it runs:** lr18 is read over the five pairs (seeds 0-2 from the box, 3-4 from Engaging): it meets the RL arm rule if the mean difference is at least +0.010 and at least 4 of 5 are positive. So both Engaging pairs must be positive. If met, lr18 goes to a three-seed H200 gate of D 008's recipe with lr 1.8e-5 against the line 0.341, as r146 says. If not, lr18 is closed.
 - Workers: 30935369 (mit_normal_gpu, 6 h, RESERVE_MIN 320) and 30935370, 30935372, 30935373 (mit_preemptable, 8 h, RESERVE_MIN 330, RESUME_EVERY_S 1800), one per item, all H200, excluding node5100.
 - GPUs: r148 (1, pending), r149 (1, pending) and r150 (4, pending): 6 of 6.
+
+
+## 2026-11-29 05:19 EST: r150's preemptable workers hit a bad H200 node; requeued once
+
+Workers 30935370, 30935372 and 30935373 all landed on node4301, where `cudaGetDeviceCount()` fails ("CUDA requested but no CUDA device is available") although nvidia-smi names an H200. Every item failed within 40 s and nothing trained. A host failure, so the four items are put back once (queue `r150_h200` rewritten with all four) and three new preemptable workers exclude node4301 as well as node5100: 30938643, 30938644, 30938646. Worker 30935369 (mit_normal_gpu) is still pending. The rule from 04:18 is unchanged.
