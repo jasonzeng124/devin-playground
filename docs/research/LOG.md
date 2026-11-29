@@ -13319,3 +13319,28 @@ The rule needs a mean of at least +0.010 and 4 of 5 seeds positive. cos12 has +0
 - Track D: the next five-seed stack is planned when the box's hard2x, mini3 and lr18 seeds are read (about 04:30-05:00
   EST). The candidates are FineMath (+0.013 over six seeds) with whichever RL arm meets its rule. r148 (prefetch_replay
   benchmark) is still pending on B200s.
+
+
+## 2026-11-29 04:18 EST: r146's RL arms read: hard2x, mini3 and lr18 do not meet the RL arm rule; r150 completes lr18 on Engaging
+
+The 11-28 box's block ended at 11:30Z with every worker done (23 items ok, 14 failed earlier with the no_save quirk and were put back or re-run as logged). Seven lines never ran: lr18 seeds 3 and 4 and all of hardcos. Dev final_pass_rate, arm minus `d008rl_ctl`, paired by seed (the rule from LOG 2026-11-27 01:18):
+
+| seed | ctl | hard2x | mini3 | lr18 |
+|---|---|---|---|---|
+| 0 | 0.3050 | 0.2683 (-0.0367) | 0.3067 (+0.0017) | 0.3317 (+0.0267) |
+| 1 | 0.3200 | 0.3233 (+0.0033) | 0.3117 (-0.0083) | 0.3150 (-0.0050) |
+| 2 | 0.2933 | 0.2850 (-0.0083) | 0.3033 (+0.0100) | 0.3350 (+0.0417) |
+| 3 | 0.2983 | 0.3183 (+0.0200) | 0.3100 (+0.0117) | not run |
+| 4 | 0.2967 | 0.3167 (+0.0200) | 0.3200 (+0.0233) | not run |
+| mean diff | | -0.0003, 3 of 5 positive, SE 0.0105 | +0.0077, 4 of 5 positive, SE 0.0053 | +0.0211, 2 of 3 positive, SE 0.0138 |
+
+- **hard2x:** -0.0003, 3 of 5. Does not meet the rule (+0.010 and 4 of 5). On D 007's base it was +0.0079 over 4 pairs; on D 008's base it is flat.
+- **mini3:** +0.0077, 4 of 5. Four of five positive, but the mean is under +0.010, so it does not meet the rule. Its size matches r108's +0.0061 on D 007's base: a small effect, if any, below what a five-seed screen can confirm.
+- **lr18:** +0.0211, 2 of 3. Three seeds ran, and the rule for three is 3 of 3; seed 1 is negative, so it does not meet the rule on the seeds that ran.
+- No arm collapsed: every seed's final dev is within 0.03 of its best eval. Steps (thousands): ctl 39.7k/42.0k/32.2k/43.4k/40.6k; hard2x 38.0k/42.1k/28.8k/42.1k/42.7k; mini3 43.4k/39.8k/33.7k/41.2k/45.0k; lr18 42.6k/41.7k/41.4k. Seed 2 ran fewer steps in every arm, the control too (why is unchecked), so the pairs stay roughly matched in steps.
+- hardcos never ran; it is dropped (hard2x is flat and cos12 was not adopted).
+
+**r150: lr18's design finished on Engaging.** r146 planned five seeds per arm; the block ended before lr18 seeds 3 and 4 ran. Those two seeds now run on Engaging H200s, each with its own Engaging control (box and Engaging timings are not comparable, so a pair stays on one platform): `calibration/research_r150/d008rl_ctl_eng` and `d008rl_lr18_eng`, r146's configs byte for byte apart from the description, seeds 3 and 4, queue `r150_h200` (4 items), RUNNER `scripts/slurm/screen_seed.sh`.
+- **Rule, set before it runs:** lr18 is read over the five pairs (seeds 0-2 from the box, 3-4 from Engaging): it meets the RL arm rule if the mean difference is at least +0.010 and at least 4 of 5 are positive. So both Engaging pairs must be positive. If met, lr18 goes to a three-seed H200 gate of D 008's recipe with lr 1.8e-5 against the line 0.341, as r146 says. If not, lr18 is closed.
+- Workers: 30935369 (mit_normal_gpu, 6 h, RESERVE_MIN 320) and 30935370, 30935372, 30935373 (mit_preemptable, 8 h, RESERVE_MIN 330, RESUME_EVERY_S 1800), one per item, all H200, excluding node5100.
+- GPUs: r148 (1, pending), r149 (1, pending) and r150 (4, pending): 6 of 6.
