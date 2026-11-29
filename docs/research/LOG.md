@@ -13231,3 +13231,28 @@ The block began at 11:30Z. The 11:31Z EventBridge schedule launched i-0f8bf0a1a2
 The rule needs a mean of at least +0.010 and 4 of 5 seeds positive. cos12 has +0.0047 and 3 of 5, so it is not adopted. The seed-to-seed spread of the differences (-0.027 to +0.033) is as large as the effect being sought.
 
 **Box.** The six FineMath pair items that failed with the no_save quirk had been put back once by the retry. Five of them started again at 22:23Z as full re-runs, using the same seeds as the pair already read and committed in 19d74f9. I stopped those five at 22:44Z by exact pid and took fmkw2_h200 0 out of the queue. Each item has now failed twice and been retried once, so the keeper will not put it back. The freed GPUs took hard2x 0-2 and mini3 0-1. The gate (fmkw2_h200 seeds 3-5) is still running.
+
+## 2026-11-28 23:28 EST: r146's FineMath gate fails (seed 3 at 0.315); no FineMath record on D 008's base
+
+- The gate (LOG 2026-11-28 12:31, set before it ran): seeds 3, 4 and 5 of `calibration/research_r146/d008_fmkw2_h200`
+  on the 11-28 box, read alone by the three-seed rule (each seed at least 0.341 dev, none collapsed). Dev
+  (final_pass_rate), with seeds 0-2 from the pair for reference:
+
+  | seed | dev | best in-loop eval | steps | clock total (s of 21,600) |
+  |---|---|---|---|---|
+  | 0 (pair) | 0.3450 | 0.3450 | 36,241 | 20,799 |
+  | 1 (pair) | 0.2817 | 0.2900 | 28,135 | 20,799 |
+  | 2 (pair) | 0.3500 | 0.3517 | 42,211 | 20,797 |
+  | 3 | 0.3150 | 0.3350 | 38,640 | 20,785 |
+  | 4 | 0.3433 | 0.3433 | 47,514 | 20,783 |
+  | 5 | 0.3117 | 0.3350 | 38,425 | 20,784 |
+
+- Seeds 3 and 5 are under 0.341, so the rule is not met and, as set before the run, there is no record from FineMath on
+  this base. None collapsed (each final is within 0.024 of its best eval). Over all six seeds the arm's mean is 0.3244
+  (SD 0.0265), +0.013 over D 008's dev mean of 0.311: a real but smaller gain than the line asks for.
+- The three gate items logged FAILED in the box's done.txt (the known no_save quirk at the final `mv`; results and
+  clocks are complete). So that the keeper's retry would not start them again as full re-runs (as it did for the pair
+  on 11-28), I added the three items to the box's `queue/retried.txt` at 03:53Z, before the retry could put them back.
+- Next: the box runs the RL-only arms to the end of the block (hard2x 3-4, mini3 2-4, lr18 0-2; hardcos and lr18 3-4
+  will not start). The four Engaging GPU slots held for a record are free again; what goes on them is decided at the
+  next full wake.
