@@ -13380,3 +13380,33 @@ sil_buffer about 19,300-19,400 at step 299 in every run:
 - Seed 1 ran slower than seed 0 in both arms (about 26 ms), on the same node; the arms ran off then on per seed.
 - Next speed step: r147's other serial pieces (LOG 2026-11-29 00:01), planned at the next full wake.
 
+
+## 2026-11-29 14:29 EST: fast_reward: the step's reward parses each answer once; equal, faster on the CPU; on in new configs
+
+r147's serial host pieces (LOG 2026-11-29 00:01) include `s_reward`, about 12 ms of the 282 ms all-on B200 step.
+With shaping 0.5, each of the step's 512 completions goes through `verify` and then `partial_credit`, and
+`partial_credit` parses and evaluates the same answer expression again with `safe_eval`. On the login node `safe_eval`
+was about 6 of `verify`'s 7 ms per 512 rows (parse 2.5 ms; the rest is the Fraction arithmetic).
+
+- New option `fast_reward` (off by default, d2adc7b): `countdown._safe_eval_cached` keeps each expression's outcome
+  (value, leaves, operators, or the error message); `verify(cache=True)` and `partial_credit(cache=True)` both read
+  it, so a step parses each distinct expression once. When the option is off the calls are exactly as before.
+- Equivalence: `tests/test_fast_reward.py` checks that every field of `verify`'s result and `partial_credit` are equal
+  with and without the cache over 41 puzzles x 2 passes of hand-made malformed, wrong-number, wrong-operator, division
+  by zero, over-long, correct and random answers (over 1,000 cases). Ruff and pytest pass (243 tests).
+- CPU benchmark (login node, 1 thread, 64 puzzles x 8 rows, median of 30, cache cleared before each step):
+
+| answers in a group | off (ms) | on (ms) |
+|---|---|---|
+| all 8 distinct | 17.24 | 9.93 |
+| 6 of 8 the same | 17.07 | 4.87 |
+
+- By the standing rule (INBOX 11-25), fast_reward goes on in new configs, next to fast_puzzle_draw,
+  prefetch_puzzle_draw, prefetch_encode, grammar_fast_path and compile_update (and update_capture on B200/H200).
+  Queued configs and r150 are not changed.
+- r151 (30976604, preemptable B200, frozen copy ~/speed151): r148's profile setup with fast_reward off and on, seeds 0
+  and 1, as a check on the GPU. The read: the median step time over steps 100-299 and the `s_reward` part, on against
+  off. If on is slower on both seeds, fast_reward comes back off in new configs.
+- r150: ctl_eng seed 3 finished (dev 0.3167). lr18_eng seed 3 (30938644) was preempted at 11:49 and is pending; it
+  resumes from its 11:40 state. Seeds 4 of both arms are queued (workers 30935369, 30948411 pending).
+- GPUs: r149 (1), r150 (3), r151 (1): 5 of 6, all pending.
