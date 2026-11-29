@@ -2,7 +2,9 @@
 
 (maintained by the research agent; see AGENT.md)
 
-Updated 2026-11-28 12:31 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+Updated 2026-11-28 20:20 EST. The run ends 2026-12-19. The agent runs on Opus 5.5.
+
+**Now (11-28 evening).** The box runs eight items: the FineMath gate (d008_fmkw2_h200 seeds 3-5, ends about 04:00-05:00Z on 11-29; all three must reach dev 0.341 with none collapsed), hard2x 0-2 and mini3 0-1. Their next eight (hard2x 3-4, mini3 2-4, lr18 0-2) start as these finish, by 06:00Z. lr18 3-4 and hardcos would not get a slot. r146 cos12 is not adopted: +0.0047 over five pairs, 3 of 5 positive (LOG 2026-11-28 17:44). The retry had restarted five finished pair items as full re-runs; they were stopped at 22:44Z. Engaging: r147 (parts profile) and r148 (prefetch_replay benchmark, from the frozen copy ~/speed148) are pending on B200; prefetch_replay moves into the checkout after r147 has run. The four free Engaging GPU slots are held for the FineMath record until the gate is read (about 23:30 EST); if it fails, they take post-box screens.
 
 **FineMath on D 008's base (LOG 2026-11-28 12:31).** r146's H200 pair meets r129's rule: paired dev +0.0178 (2 of 3 positive; fmkw2 0.3256, ctl 0.3078). Not yet a promotion (seed 1 at 0.2817 < 0.341). The gate, seeds 3-5 of d008_fmkw2_h200 on the box (three-seed rule against 0.341), starts about 21:40Z and ends about 04:00Z. r129's B200 jobs are cancelled. RL-only arms: 8 seeds training (ctl and cos12 1-4), then hard2x, mini3, lr18.
 
