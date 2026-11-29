@@ -13360,3 +13360,23 @@ Workers 30935370, 30935372 and 30935373 all landed on node4301, where `cudaGetDe
 - r150: worker 30938646 landed on node5102 (an H200 NVL) and exited at its GPU check without taking an item; no
   item was lost. 30948411 (preemptable H200, also excluding node5102) replaces it. Seeds 3 of both arms train
   (30938643 on node4900, 30938644 on node4802).
+
+## 2026-11-29 11:21 EST: r148 read: prefetch_replay does not speed up the step; it stays off
+
+r148 (30951378, preemptable B200 node5700-c1 after one preemption; frozen copy ~/speed148; LOG 2026-11-28). Median
+step time over steps 100-299 (differences of the train log's cumulative `wall_s`), 200 steps each, sil_rows 64,
+sil_buffer about 19,300-19,400 at step 299 in every run:
+
+| seed | off (s) | on (s) | on - off (ms) | t_part_sil off / on (ms) |
+|---|---|---|---|---|
+| 0 | 0.3038 | 0.3061 | +2.3 | 26.4 / 28.6 |
+| 1 | 0.3297 | 0.3422 | +12.5 | 29.2 / 30.1 |
+
+- By the read set before it ran, prefetch_replay would go on only if both seeds were faster and replay_batch
+  dropped. Both seeds are slower, so it stays off (it is in the tree, off by default; no config sets it).
+- The `t_part_replay_batch` part reads about 0.0 ms in both arms of this copy (mean 0.02-0.13 ms), so the part
+  comparison says nothing; I have not checked where this copy's timer puts the inline replay build. The decision
+  rests on the step time, which does not move down.
+- Seed 1 ran slower than seed 0 in both arms (about 26 ms), on the same node; the arms ran off then on per seed.
+- Next speed step: r147's other serial pieces (LOG 2026-11-29 00:01), planned at the next full wake.
+
