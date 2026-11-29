@@ -37,6 +37,25 @@ A=$HOME/rlvr-screens/agent
 END=2026-12-19
 mkdir -p "$A"
 [[ -e $A/STOP ]] && exit 0  # touch agent/STOP to keep it from being restarted or re-issued
+# Restart on request: `touch agent/RESTART`, and the first run that finds the agent between wakes
+# (no shell of its own running, nothing new in its transcript for RESTART_QUIET_MIN minutes, default
+# 5) ends the session, so the start below resumes it with this script's current settings. Added
+# 2026-11-29 to move the agent onto the token without cutting into a wake.
+if [[ -e $A/RESTART ]] && tmux has-session -t =research 2>/dev/null; then
+  pp=$(tmux list-panes -t =research: -F '#{pane_pid}' | head -1)
+  c=$(pgrep -P "$pp" | head -1)
+  t=$(ls -t "$HOME/.claude/projects/${HOME//\//-}-rlvr-screens"/*.jsonl 2>/dev/null | head -1)
+  last=$([[ -n $t ]] && tail -c 8000000 "$t" | grep -o '"timestamp":"20[^"]*"' | tail -1 | cut -d'"' -f4)
+  if [[ -n $c && -z $(pgrep -P "$c") && -n $last ]] &&
+     (($(date +%s) - $(date -d "$last" +%s) > ${RESTART_QUIET_MIN:-5} * 60)); then
+    if [[ -n ${DRY_RUN:-} ]]; then echo "would restart (idle since $last)"; exit 0; fi
+    rm -f "$A/RESTART"
+    echo "$(date -Is) restart requested; agent idle since $last; ending the session" >>"$A/starts.log"
+    tmux kill-session -t =research
+  elif [[ -n ${DRY_RUN:-} ]]; then
+    echo "restart requested but agent busy (children of claude: $(pgrep -P "${c:-0}" | wc -l), last entry $last)"; exit 0
+  fi
+fi
 PROMPT='/loop Autoresearch on RLVR v3 until 2026-12-19. Read docs/research/AGENT.md in full first and follow its hard rules; each wake, do its "Each wake" steps. Keep quiet wakes short.'
 # "=": exact name (plain "research" also matches research-watch)
 if tmux has-session -t =research 2>/dev/null; then

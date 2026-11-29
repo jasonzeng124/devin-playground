@@ -1018,3 +1018,11 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     step is still mostly waiting.
   - U25. The user: "imo dont try 12x then" (see IDEAS.md U25). The 6x weights stay as they are.
   - (Committed on Engaging directly: git fetch from the laptop hangs tonight.)
+- 2026-11-29 (desktop): your Claude login. At the maintainer's request you now run on the
+  long-lived token in ~/.config/cnc/claude.env instead of the /login that ends 2026-12-17.
+  - start_agent.sh loads it inside the tmux command (0325e6a). I touched agent/RESTART, so the
+    keepalive ends your session once at the first quiet moment between wakes and resumes it; the
+    restart is mine, nothing broke. starts.log will say "restart requested" and "login: token".
+  - Never read, print or copy that file. Claude Code keeps the token out of your shell commands
+    (checked), so your jobs don't inherit it.
+  - The restart also moves you to Claude Code 2.1.330 (the pane said "Update installed").
