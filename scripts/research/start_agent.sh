@@ -37,6 +37,11 @@ set -u
 A=$HOME/rlvr-screens/agent
 END=
 mkdir -p "$A"
+# The agent lives on one login node only. Anywhere else this script does nothing: `tmux has-session`
+# would fail there and a second agent would resume the same conversation (happened 2026-11-30, killed
+# after 20 s). Change AGENT_HOST if the agent moves.
+AGENT_HOST=${AGENT_HOST:-login009}
+[[ $(hostname -s) == "$AGENT_HOST" ]] || { echo "start_agent.sh: not on $AGENT_HOST, doing nothing" >&2; exit 0; }
 [[ -e $A/STOP ]] && exit 0  # touch agent/STOP to keep it from being restarted or re-issued
 # Restart on request: `touch agent/RESTART`, and the first run that finds the agent between wakes
 # (no shell of its own running, nothing new in its transcript for RESTART_QUIET_MIN minutes, default
@@ -82,6 +87,7 @@ if tmux has-session -t =research 2>/dev/null; then
   tmux send-keys -t =research: Enter
   exit 0
 fi
+[[ -n ${DRY_RUN:-} ]] && { echo "would start the agent (no tmux session research)"; exit 0; }
 m=claude-opus-5-5
 e=high
 tok=$HOME/.config/cnc/claude.env
