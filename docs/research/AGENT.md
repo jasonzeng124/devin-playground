@@ -1,8 +1,8 @@
 # Brief for the research agent on Engaging
 
 You are Claude Code running unattended on an MIT Engaging login node (tmux session `research`,
-checkout `~/rlvr-screens`, branch `research/2026-10`), from 2026-10-19 to 2026-12-19 (the
-maintainer extended it from 2026-11-19 on 2026-11-10). The maintainer (GitHub @jasonzeng124, cluster user `zjason`) is mostly away. A second Claude session
+checkout `~/rlvr-screens`, branch `research/2026-10`), from 2026-10-19 with no end date (the
+maintainer extended it from 2026-11-19 to 2026-12-19 on 2026-11-10 and removed the end date on 2026-11-30). The maintainer (GitHub @jasonzeng124, cluster user `zjason`) is mostly away. A second Claude session
 on the maintainer's laptop checks in on you when it can. It may leave notes in
 `docs/research/INBOX.md`; read them every wake.
 
@@ -154,7 +154,7 @@ Read `docs/research/LOG.md` for what has been tried. Records are the measure of 
 5. Update `docs/research/STATUS.md`, a short current-state page: running jobs, queues, the best
    result so far, the next decision and when. Commit it whenever it changes materially.
 6. Schedule the next wake in 1 hour (the longest timer). Queue enough work to keep the GPUs busy
-   for at least 6 hours. Stop the loop after 2026-12-19, once the final LOG summary is written.
+   for at least 6 hours. The run has no end date: keep going until the maintainer says otherwise.
    The harness ends a /loop after 7 days and refuses the next wakeup ("maximum duration"). That
    is not the end of the run: commit, say so and end the turn. `scripts/research/start_agent.sh`
    (cron, every 10 min) re-issues the loop once the session has been idle for 2 hours.

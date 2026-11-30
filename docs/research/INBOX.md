@@ -1026,3 +1026,12 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   - Never read, print or copy that file. Claude Code keeps the token out of your shell commands
     (checked), so your jobs don't inherit it.
   - The restart also moves you to Claude Code 2.1.330 (the pane said "Update installed").
+- 2026-11-30 (desktop, operational: the maintainer's direction), **the run no longer ends on 12-19.** The maintainer,
+  asked about the end date: "just keep going ig why stop". So there is no end date now.
+  - Changed: start_agent.sh (END is empty, and the /loop prompt says "no end date"; your current loop's text still
+    says "until 2026-12-19" until the keepalive re-issues it) and AGENT.md (the brief and "Each wake" step 6).
+  - Yours to do: revise PLAN's agenda past 12-16 (the "12-17 to 12-19: final summary, loop stops" item) and the
+    STATUS line "The run ends 2026-12-19". A summary of the run so far around 12-19 is your call.
+  - Planning facts: the 12-09 H100 box is the last AWS block (no more are planned), so after it Engaging is the
+    only GPU source. Our fair-share is near the bottom (7 days to 11-30: 74 rlvr GPU-hours, mostly because of
+    afpga's CPU jobs, and usage decays with a 7-day half-life). Engaging maintenance is 12-15.

@@ -13,7 +13,8 @@
 #
 # Model: Opus 5.5 at effort high (from 2026-10-25, at effort high from 2026-10-29), except for
 # 2026-11-10, when the maintainer tried Fable 5.2 at effort xhigh from about 10:00 and put it back
-# on Opus that night. The run ends 2026-12-19 (extended from 2026-11-19 on 2026-11-10).
+# on Opus that night. No end date since 2026-11-30 (maintainer's request; it was to end 2026-12-19,
+# extended from 2026-11-19 on 2026-11-10). Set END=YYYY-MM-DD to bring an end date back.
 #
 # Run this every 10 min as a keepalive (crontab on login009 since 2026-11-02). It does two things:
 #   - no tmux session: start the agent;
@@ -34,7 +35,7 @@
 # the agent's own shell commands. Without the file, the agent falls back to the /login credentials.
 set -u
 A=$HOME/rlvr-screens/agent
-END=2026-12-19
+END=
 mkdir -p "$A"
 [[ -e $A/STOP ]] && exit 0  # touch agent/STOP to keep it from being restarted or re-issued
 # Restart on request: `touch agent/RESTART`, and the first run that finds the agent between wakes
@@ -56,10 +57,10 @@ if [[ -e $A/RESTART ]] && tmux has-session -t =research 2>/dev/null; then
     echo "restart requested but agent busy (children of claude: $(pgrep -P "${c:-0}" | wc -l), last entry $last)"; exit 0
   fi
 fi
-PROMPT='/loop Autoresearch on RLVR v3 until 2026-12-19. Read docs/research/AGENT.md in full first and follow its hard rules; each wake, do its "Each wake" steps. Keep quiet wakes short.'
+PROMPT='/loop Autoresearch on RLVR v3 (no end date). Read docs/research/AGENT.md in full first and follow its hard rules; each wake, do its "Each wake" steps. Keep quiet wakes short.'
 # "=": exact name (plain "research" also matches research-watch)
 if tmux has-session -t =research 2>/dev/null; then
-  [[ $(date +%F) > $END ]] && exit 0
+  [[ -n $END && $(date +%F) > $END ]] && exit 0
   s=${STALE_MIN:-120}
   if [[ -s $A/slow_until ]] && u=$(date -d "$(<"$A/slow_until")" +%s 2>/dev/null) && (($(date +%s) < u)); then
     s=${SLOW_MIN:-300}
