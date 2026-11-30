@@ -1,0 +1,385 @@
+{
+ "config": "records/v3/track_a/007_fp32_mal0_p96_cos583_s467_ent05_keepbest/config.json",
+ "model": "Qwen/Qwen3-1.7B-Base",
+ "set": [
+  "grad_checkpoint=false"
+ ],
+ "parts": true,
+ "sdpa": "",
+ "gpu": "NVIDIA H200",
+ "torch": "2.13.0+cu130",
+ "warm": 40,
+ "steps": 1,
+ "wall_s_unprofiled_median": 3.4571642819792032,
+ "wall_s_unprofiled_by_window": {
+  "1-39": {
+   "n": 39,
+   "median_s": 3.4571642819792032
+  }
+ },
+ "walls_unprofiled": [
+  4.07302285003243,
+  3.2616419589612633,
+  3.4571642819792032,
+  2.2840067640063353,
+  2.226918121043127,
+  2.6335976700065657,
+  2.4395311850239523,
+  1.5435804830049165,
+  2.6263290470233187,
+  3.0533828220213763,
+  3.8333442590082996,
+  3.6083676400012337,
+  4.276499429019168,
+  2.259077154973056,
+  2.7699928419897333,
+  6.068623130966444,
+  3.4993698750040494,
+  2.232274544017855,
+  4.6454616009723395,
+  3.9116947450092994,
+  3.847348343988415,
+  3.879313306999393,
+  2.7224403619766235,
+  4.218836752988864,
+  3.516769232985098,
+  3.5491463259677403,
+  4.724348433024716,
+  2.203407700988464,
+  2.2705847609904595,
+  3.1489435409894213,
+  5.376913413987495,
+  3.425915446016006,
+  4.288420474971645,
+  3.386205326009076,
+  4.538299323990941,
+  4.587897571967915,
+  2.3278567270026542,
+  3.4988209369475953,
+  4.168780506006442,
+  1.5937473970116116
+ ],
+ "wall_s_profiled_median": 5.727163060975727,
+ "busy_frac_median": 0.7258435278935175,
+ "busy_s_median": 4.157024241000058,
+ "per_update": [
+  {
+   "update": 40,
+   "wall_s": 5.727163060975727,
+   "busy_s": 4.157024241000058,
+   "busy_frac": 0.7258435278935175,
+   "device_events": 160778,
+   "peak_mem_gb": 119.96187448501587,
+   "synchronisations": 348,
+   "kernel launches": 149667,
+   "device-to-host copies": 844
+  }
+ ],
+ "kernel launches per update": 149667.0,
+ "synchronisations per update": 348.0,
+ "device-to-host copies per update": 844.0,
+ "top_cuda": [
+  {
+   "op": "aten::mm",
+   "per_update_ms": 1108.0635289999946,
+   "share": 0.1327252865854557,
+   "calls_per_update": 15197.0
+  },
+  {
+   "op": "aten::mul",
+   "per_update_ms": 700.1648020000273,
+   "share": 0.08386664804893415,
+   "calls_per_update": 37182.0
+  },
+  {
+   "op": "aten::copy_",
+   "per_update_ms": 614.5722020000677,
+   "share": 0.07361425541325074,
+   "calls_per_update": 36824.0
+  },
+  {
+   "op": "aten::_efficient_attention_backward",
+   "per_update_ms": 426.6778990000018,
+   "share": 0.05110803211397426,
+   "calls_per_update": 364.0
+  },
+  {
+   "op": "fmha_cutlassB_bf16_aligned_128x128_k128_sm80(PyTorchMemEffAttention::AttentionBackwardKernel<cutlass::arch::Sm80, cutlas",
+   "per_update_ms": 426.6778990000018,
+   "share": 0.05110803211397426,
+   "calls_per_update": 364.0
+  },
+  {
+   "op": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, f",
+   "per_update_ms": 378.3982420000162,
+   "share": 0.0453250321831367,
+   "calls_per_update": 17495.0
+  },
+  {
+   "op": "aten::add_",
+   "per_update_ms": 289.07258300000245,
+   "share": 0.03462548889890721,
+   "calls_per_update": 13520.0
+  },
+  {
+   "op": "nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_NTN",
+   "per_update_ms": 279.3523220000021,
+   "share": 0.03346118342982027,
+   "calls_per_update": 2522.0
+  },
+  {
+   "op": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}:",
+   "per_update_ms": 265.75807100003044,
+   "share": 0.0318328464142394,
+   "calls_per_update": 11255.0
+  },
+  {
+   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::",
+   "per_update_ms": 240.63783699998294,
+   "share": 0.02882391220650587,
+   "calls_per_update": 13194.0
+  },
+  {
+   "op": "aten::sum",
+   "per_update_ms": 190.61568899999284,
+   "share": 0.022832194443797343,
+   "calls_per_update": 8024.0
+  },
+  {
+   "op": "void at::native::vectorized_elementwise_kernel<8, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambd",
+   "per_update_ms": 162.8693310000209,
+   "share": 0.019508699697451486,
+   "calls_per_update": 14557.0
+  },
+  {
+   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<float, float, float, at::native::binary_inte",
+   "per_update_ms": 139.7328770000241,
+   "share": 0.016737385230949628,
+   "calls_per_update": 8746.0
+  },
+  {
+   "op": "aten::_efficient_attention_forward",
+   "per_update_ms": 137.43625200000312,
+   "share": 0.016462292509883174,
+   "calls_per_update": 364.0
+  },
+  {
+   "op": "fmha_cutlassF_bf16_aligned_64x128_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm",
+   "per_update_ms": 137.43625200000312,
+   "share": 0.016462292509883174,
+   "calls_per_update": 364.0
+  },
+  {
+   "op": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::",
+   "per_update_ms": 133.79121500000684,
+   "share": 0.016025685250662478,
+   "calls_per_update": 3660.0
+  },
+  {
+   "op": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_fun",
+   "per_update_ms": 128.16857699999778,
+   "share": 0.0153521983788484,
+   "calls_per_update": 4355.0
+  },
+  {
+   "op": "aten::add",
+   "per_update_ms": 104.06857899997486,
+   "share": 0.01246546936237342,
+   "calls_per_update": 10492.0
+  },
+  {
+   "op": "nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_NNT",
+   "per_update_ms": 94.06664899999835,
+   "share": 0.011267425215164098,
+   "calls_per_update": 840.0
+  },
+  {
+   "op": "nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN",
+   "per_update_ms": 84.14808500000366,
+   "share": 0.01007936675555254,
+   "calls_per_update": 285.0
+  },
+  {
+   "op": "Memcpy DtoD (Device -> Device)",
+   "per_update_ms": 82.63042499999914,
+   "share": 0.00989757947245184,
+   "calls_per_update": 2935.0
+  },
+  {
+   "op": "aten::div",
+   "per_update_ms": 79.31328299998579,
+   "share": 0.009500247901586264,
+   "calls_per_update": 2952.0
+  },
+  {
+   "op": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl<at::native::BinaryFunctor<float, float, float, a",
+   "per_update_ms": 77.7048150000089,
+   "share": 0.009307583518477172,
+   "calls_per_update": 2899.0
+  },
+  {
+   "op": "nvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT",
+   "per_update_ms": 77.18700400000019,
+   "share": 0.009245559445331038,
+   "calls_per_update": 532.0
+  },
+  {
+   "op": "nvjet_sm90_tst_256x144_64x4_2x1_v_bz_coopA_NNT",
+   "per_update_ms": 74.21234500000253,
+   "share": 0.008889250932384128,
+   "calls_per_update": 672.0
+  }
+ ],
+ "top_cpu": [
+  {
+   "op": "cudaLaunchKernel",
+   "per_update_ms": 1355.4867569999585,
+   "share": 0.22947811595956416,
+   "calls_per_update": 133377.0
+  },
+  {
+   "op": "Command Buffer Full",
+   "per_update_ms": 891.1860090000214,
+   "share": 0.15087398328219473,
+   "calls_per_update": 14448.0
+  },
+  {
+   "op": "cudaDeviceSynchronize",
+   "per_update_ms": 534.7352479999967,
+   "share": 0.09052839256046917,
+   "calls_per_update": 87.0
+  },
+  {
+   "op": "cudaStreamSynchronize",
+   "per_update_ms": 404.67970699999984,
+   "share": 0.06851054519703526,
+   "calls_per_update": 261.0
+  },
+  {
+   "op": "aten::mm",
+   "per_update_ms": 277.86456799997706,
+   "share": 0.04704128404594578,
+   "calls_per_update": 15197.0
+  },
+  {
+   "op": "aten::mul",
+   "per_update_ms": 264.23673399995664,
+   "share": 0.04473414998153347,
+   "calls_per_update": 37182.0
+  },
+  {
+   "op": "cudaMemcpyAsync",
+   "per_update_ms": 141.43512999999078,
+   "share": 0.023944363156101944,
+   "calls_per_update": 3196.0
+  },
+  {
+   "op": "aten::copy_",
+   "per_update_ms": 131.795834999959,
+   "share": 0.022312471701344035,
+   "calls_per_update": 36824.0
+  },
+  {
+   "op": "cuLaunchKernelEx",
+   "per_update_ms": 116.36873500003206,
+   "share": 0.019700729591418626,
+   "calls_per_update": 15223.0
+  },
+  {
+   "op": "aten::empty_strided",
+   "per_update_ms": 104.67441700005499,
+   "share": 0.017720931523891776,
+   "calls_per_update": 28781.0
+  },
+  {
+   "op": "autograd::engine::evaluate_function: MulBackward0",
+   "per_update_ms": 84.48281700000729,
+   "share": 0.014302579922674157,
+   "calls_per_update": 9412.0
+  },
+  {
+   "op": "aten::add",
+   "per_update_ms": 77.6739460000513,
+   "share": 0.013149867156715603,
+   "calls_per_update": 10492.0
+  },
+  {
+   "op": "cudaMemsetAsync",
+   "per_update_ms": 77.29376799997497,
+   "share": 0.013085504645804852,
+   "calls_per_update": 7914.0
+  },
+  {
+   "op": "aten::pow",
+   "per_update_ms": 76.25856600009779,
+   "share": 0.012910249370648077,
+   "calls_per_update": 8736.0
+  },
+  {
+   "op": "aten::_to_copy",
+   "per_update_ms": 73.71329099998894,
+   "share": 0.01247934518910027,
+   "calls_per_update": 27031.0
+  },
+  {
+   "op": "aten::sum",
+   "per_update_ms": 72.29617800004364,
+   "share": 0.012239434013539252,
+   "calls_per_update": 8024.0
+  },
+  {
+   "op": "autograd::engine::evaluate_function: ToCopyBackward0",
+   "per_update_ms": 55.12121700002806,
+   "share": 0.009331786504916128,
+   "calls_per_update": 11219.0
+  },
+  {
+   "op": "aten::empty",
+   "per_update_ms": 53.21336800003873,
+   "share": 0.009008795821464615,
+   "calls_per_update": 16093.0
+  },
+  {
+   "op": "aten::add_",
+   "per_update_ms": 50.56002800000194,
+   "share": 0.008559596697191202,
+   "calls_per_update": 13520.0
+  },
+  {
+   "op": "aten::transpose",
+   "per_update_ms": 42.5207249999963,
+   "share": 0.007198577051265273,
+   "calls_per_update": 39885.0
+  },
+  {
+   "op": "autograd::engine::evaluate_function: MmBackward0",
+   "per_update_ms": 37.79265400000865,
+   "share": 0.006398134834034338,
+   "calls_per_update": 5044.0
+  },
+  {
+   "op": "aten::t",
+   "per_update_ms": 37.041175999935966,
+   "share": 0.006270912819690639,
+   "calls_per_update": 25429.0
+  },
+  {
+   "op": "aten::cat",
+   "per_update_ms": 33.13323100002605,
+   "share": 0.0056093144298710665,
+   "calls_per_update": 2939.0
+  },
+  {
+   "op": "aten::mean",
+   "per_update_ms": 32.725297000011,
+   "share": 0.005540252946772191,
+   "calls_per_update": 2938.0
+  },
+  {
+   "op": "aten::view",
+   "per_update_ms": 31.32517299998688,
+   "share": 0.005303217936303761,
+   "calls_per_update": 23589.0
+  }
+ ]
+}

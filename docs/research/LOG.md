@@ -13516,3 +13516,41 @@ life), but both values exist when a solved row enters the buffer: the sampler re
   r150's control already has the newer speed options. Track A is the track where speed buys schedule: A 007 stops at
   467 of its 583 scheduled steps when its time runs out. So the next long item is track A, built on r149's read
   (activation checkpointing off on the H200) and the speed options that carry over to track A. r149 is pending.
+
+## 2026-11-30 06:12 EST: r149 read: checkpointing off alone does not speed track A's update; r153 submitted (track A with compile_update and update_capture)
+
+r149 (H200 node3401-c1, A 007's config, seed 0, 40 timed updates per arm; `scripts/research/r149_a_memory.sh`).
+The read set before the run: update seconds per 1,000 update tokens, median over steps 5-40; an arm counts if it is
+at least 10 % below ctl with gpu_mem_gb at most 135 GB.
+
+| arm | update s per 1k tokens (median, the read) | vs ctl | by sums | vs ctl | backward / fwd body s per 1k (sums) | peak GB | step 1 loss | step 1 grad_norm |
+|---|---|---|---|---|---|---|---|---|
+| ctl | 10.04 ms | +0.0 % | 10.75 ms | +0.0 % | 6.65 / 2.04 ms | 101.3 | -0.027986 | 0.103612 |
+| nockpt | 10.62 ms | +5.8 % | 10.60 ms | -1.4 % | 5.85 / 2.70 ms | 129.4 | -0.028010 | 0.103566 |
+| nockpt_shared | 11.16 ms | +11.2 % | 11.39 ms | +5.9 % | 6.25 / 3.09 ms | 129.9 | -0.028010 | 0.103587 |
+| nockpt_shared16k | out of memory at step 1 (tried 7.54 GiB with 5.54 GiB free) | | | | | | | |
+
+- No arm counts. Checkpointing off makes the backward -12 % per token but the forward body
+  +32 %, so the update is about even (-1.4 % by sums, +5.8 % by the median). The shared prompt is slower
+  here, and 16,384-token micro-batches do not fit beside vLLM's 35 %. Step 1 matches ctl within bf16 tolerance in every
+  arm that ran (loss -0.027986 vs -0.028010; grad_norm 0.103612 vs 0.103566).
+- What it does give: checkpointing off fits on the H200 at 8,192-token micro-batches (129.4 GB), and compile_update
+  and update_capture both need it (grpo.py refuses them with grad_checkpoint). Those two carry most of track D's
+  update speed, so r153 times them on track A.
+- Where track A's time goes (A 007 seed 0's train_log): the 40-step profile only sees the early regime (update
+  4.1 s median at steps 5-40). From step 101 on, the update is 17.4 s and sampling 19.6 s (medians), so the update is
+  close to half of a late step. A 007's seeds took up to 15708 s of wall for 467 steps (33.6 s a step with evals);
+  all 583 scheduled steps at that pace need about 19610 s against the 17,400-s budget, so a step must be about
+  11 % faster (to 29.8 s) to finish the schedule, more for margin.
+
+r153 (normal H200 job 31061051, 2.5 h; `scripts/research/r153_a_fast.sh`, from the frozen copy ~/speed153): A 007's
+config, seed 0, 40 timed updates per arm. Arms: ctl; fast (checkpointing off, compile_update, update_host_index,
+update_capture with D's widths 16/8/8, fast_puzzle_draw, prefetch_puzzle_draw, prefetch_encode, fast_reward);
+fast_nocap (fast without update_capture). constrain_batched stays off (r103: it samples 1.16-1.27x slower per token).
+Read set now: update seconds per 1,000 update tokens, sum over steps 5-40 over the tokens (the median and the sum
+disagreed in r149 because token counts differ by arm after step 1); an arm counts if it is at least 10 % below ctl
+with gpu_mem_gb at most 135 GB; the median t_part_step too. Step 1's loss and grad_norm must match ctl's within bf16
+tolerance. If fast counts, the track A screen is A 007 plus those options with max_steps raised to 583 (the cosine's
+end), 3 seeds on H200s, no_save; it is promoted if it meets the rule against A 007 (line 0.459).
+
+GPUs: r151 (1), r152 (1), r153 (1): 3 of 6, all pending.
