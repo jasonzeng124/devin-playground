@@ -112,6 +112,10 @@ class GRPOConfig:
     # and the shaping term's `partial_credit`) instead of twice per row; the same rewards, less host time on the step's
     # critical path (LOG 2026-11-29: s_reward, 12 ms of a 282 ms B200 step)
     fast_reward: bool = False
+    # update_host_index's constrained-logit pairs (`_host_micro`) from one cached int64 array per distinct allowed set,
+    # joined and repeated in numpy, instead of a Python loop that extends two lists by every allowed id; the same
+    # index tensors, less host time in the update's setup (r147's setup_plan, LOG 2026-11-29)
+    fast_plan_mask: bool = False
     adv_norm: str = "std"
     # multiplies the positive advantages (W-REINFORCE, Zhu et al. 2025): below 1 damps the push toward sampled
     # solutions, which narrows the policy, and keeps the push away from failures; 1 = unchanged
@@ -883,15 +887,59 @@ class _MicroIndex:
     mask: tuple | None = None  # constrained logits: (logit row, allowed id) pairs and the constrained logit rows, as `mask_logits` builds them
 
 
-def _host_micro(valid: torch.Tensor, rows: torch.Tensor, prompt_width: int, width: int, allowed, key) -> tuple[list[torch.Tensor], bool, bool]:
+_SET_ARRAYS: dict = {}  # fast_plan_mask: allowed set (tuple of ids) -> its int64 array
+
+
+def _set_array(ids) -> np.ndarray:
+    """fast_plan_mask: `ids` as a cached int64 array (the cache is cleared past 1 << 17 sets)."""
+    if not isinstance(ids, tuple):  # not hashable as a key
+        return np.asarray(ids, dtype=np.int64).reshape(-1)
+    out = _SET_ARRAYS.get(ids)
+    if out is None:
+        if len(_SET_ARRAYS) >= 1 << 17:
+            _SET_ARRAYS.clear()
+        out = _SET_ARRAYS[ids] = np.asarray(ids, dtype=np.int64).reshape(-1)
+    return out
+
+
+def _mask_index_fast(rows: list[int], lengths: list[int], allowed) -> list[torch.Tensor]:
+    """fast_plan_mask: `_host_micro`'s (logit rows, ids, constrained rows), or [] when no token is constrained."""
+    constrained, sets, k = [], [], 0
+    for row, n in zip(rows, lengths):
+        hits = [(k + j, ids) for j, ids in enumerate(allowed[row][:n]) if ids is not None]
+        if hits:
+            at, row_sets = zip(*hits)
+            constrained += at
+            sets += row_sets
+        k += n
+    if not constrained:
+        return []
+    try:
+        get = _SET_ARRAYS.get
+        arrays = [get(ids) for ids in sets]
+    except TypeError:  # a set that is not a tuple
+        arrays = [None] * len(sets)
+    arrays = [_set_array(ids) if a is None else a for a, ids in zip(arrays, sets)]
+    at = np.asarray(constrained, dtype=np.int64)
+    ids = np.concatenate(arrays)
+    logit_rows = np.repeat(at, np.fromiter(map(len, arrays), dtype=np.int64, count=len(arrays)))
+    return [torch.from_numpy(logit_rows), torch.from_numpy(ids), torch.from_numpy(at)]
+
+
+def _host_micro(valid: torch.Tensor, rows: torch.Tensor, prompt_width: int, width: int, allowed, key,
+                fast_mask: bool = False) -> tuple[list[torch.Tensor], bool, bool]:
     """One `_MicroIndex`'s host tensors: rows, token rows, token columns, then (first, inverse) with `key` (shared
-    prompts) and (logit rows, ids, constrained rows) when `allowed` constrains a token; and whether each is there."""
+    prompts) and (logit rows, ids, constrained rows) when `allowed` constrains a token; and whether each is there.
+    `fast_mask` (fast_plan_mask) builds the last three with `_mask_index_fast`, the same tensors."""
     rect = valid[rows, : width - prompt_width]
     tensors = [rows, *rect.nonzero(as_tuple=True)]
     if key is not None:
         _, inverse = torch.unique(key[rows], dim=0, return_inverse=True)
         first = torch.full((int(inverse.max()) + 1,), rows.numel(), dtype=torch.long)
         tensors += [first.scatter_reduce_(0, inverse, torch.arange(rows.numel()), "amin"), inverse]
+    if fast_mask and allowed is not None:
+        mask = _mask_index_fast(rows.tolist(), rect.sum(1).tolist(), allowed)
+        return tensors + mask, key is not None, bool(mask)
     logit_rows, ids, constrained, k = [], [], [], 0
     if allowed is not None:
         for row, n in zip(rows.tolist(), rect.sum(1).tolist()):
@@ -918,7 +966,7 @@ def _plan_update(completion_valid, active, generated, attention, prompt_width: i
         rows = rows_of[group]
         used = valid[rows].any(0).nonzero()
         width = prompt_width + (int(used.max()) + 1 if used.numel() else 1)
-        specs.append((width, *_host_micro(valid, rows, prompt_width, width, allowed, key)))
+        specs.append((width, *_host_micro(valid, rows, prompt_width, width, allowed, key, config.fast_plan_mask)))
     main = len(specs)
     if replayed is not None:
         replay_valid = replayed.attention[:, replayed.prompt_width :].bool()
@@ -926,7 +974,7 @@ def _plan_update(completion_valid, active, generated, attention, prompt_width: i
         for group in _micro_groups(replay_valid, replayed.prompt_width, config):
             rows = torch.tensor(group, dtype=torch.long)
             width = replayed.prompt_width + max(1, int(valid[rows].sum(1).max()))  # completions are right-padded
-            specs.append((width, *_host_micro(valid, rows, replayed.prompt_width, width, replayed.allowed, None)))
+            specs.append((width, *_host_micro(valid, rows, replayed.prompt_width, width, replayed.allowed, None, config.fast_plan_mask)))
     flat = [t for _, tensors, _, _ in specs for t in tensors]
     joined = torch.cat(flat) if flat else torch.zeros(0, dtype=torch.long)
     if generated.device.type == "cuda":

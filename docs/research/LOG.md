@@ -13410,3 +13410,36 @@ was about 6 of `verify`'s 7 ms per 512 rows (parse 2.5 ms; the rest is the Fract
 - r150: ctl_eng seed 3 finished (dev 0.3167). lr18_eng seed 3 (30938644) was preempted at 11:49 and is pending; it
   resumes from its 11:40 state. Seeds 4 of both arms are queued (workers 30935369, 30948411 pending).
 - GPUs: r149 (1), r150 (3), r151 (1): 5 of 6, all pending.
+
+## 2026-11-29 20:25 EST: fast_plan_mask: the update's constrained-logit index from cached arrays; the same tensors, half the host time
+
+Next of r147's serial host pieces (LOG 2026-11-29 00:01): `setup_plan`, 9.7 ms of the 284 ms all-on B200 step
+(r147 all_on seed 0, median over steps 100-299). It is `_plan_update` (update_host_index), which copies the masks to the
+host and builds each micro-batch's indices. A login-node profile with the real tokenizer and grammar (64 puzzles x 8
+rows, 68,159 completion tokens, 8,432 constrained positions, 81,776 allowed ids) puts almost all of it in the
+constrained-logit pairs: a Python loop over every completion token that extends two lists by each allowed id, then
+`torch.tensor` on the two 82k-long lists. Without the masks the plan takes 1.7 ms.
+
+- New option `fast_plan_mask` (off by default): `_mask_index_fast` collects each micro-batch's constrained positions and
+  their allowed sets in one comprehension per row, maps each set to a cached int64 array, and builds the ids with
+  `np.concatenate` and the logit rows with `np.repeat`. Sets that are not tuples are converted without the cache.
+- Equivalence: `tests/test_fast_plan_mask.py` compares every tensor of `_plan_update`'s output (rows, token indices,
+  prompt groups, mask triples; main and replayed rows) with the option off and on, over 6 random batches with free
+  tokens, shared and fresh sets, empty sets and list sets, and one batch without `allowed`. Ruff and pytest pass.
+- CPU benchmark (login node, 1 thread, the batch above, median of 30; two passes per arm):
+
+| `_plan_update` | off (ms) | on (ms) |
+|---|---|---|
+| pass 1 | 13.62 | 6.87 |
+| pass 2 | 13.80 | 6.89 |
+
+  The output tensors were checked equal in the benchmark too. A variant that scans the tokens with
+  `itertools.compress` was slower (7.9 ms) and is not used.
+- By the standing rule (INBOX 11-25), fast_plan_mask goes on in new configs with the others. Queued configs, r150
+  and r151 are not changed. If the B200 host keeps the login node's ratio, setup_plan drops from about 9.7 to about
+  5 ms a step; not yet measured on a GPU node.
+- Next serial pieces: the replay batch's `rb_allowed` (7.2 ms; the grammar re-walks each replayed completion every time
+  it is drawn) and `rb_encode` (5.6 ms; the replayed prompts are tokenized again).
+- Jobs: r150 ctl_eng seed 4 (30948411) was preempted on node4900 after starting at 17:04 and is pending; it resumes
+  from its 20:05 state (not a host failure). lr18_eng seed 3 (30938644) is also pending to resume. At 20:22 both wait
+  on priority. r149, r151 and lr18_eng seed 4 wait. GPUs 5 of 6.
