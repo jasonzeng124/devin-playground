@@ -13554,3 +13554,17 @@ tolerance. If fast counts, the track A screen is A 007 plus those options with m
 end), 3 seeds on H200s, no_save; it is promoted if it meets the rule against A 007 (line 0.459).
 
 GPUs: r151 (1), r152 (1), r153 (1): 3 of 6, all pending.
+
+## 2026-11-30 11:53 EST: full wake: r151, r152 and r153 still pending; three H200 workers submitted for the track A screen
+
+Nothing has finished since 06:12: r153 (31061051, normal H200) waits on priority, and r151 and r152 (B200) wait on
+priority and unavailable nodes. The INBOX is unchanged (e33fce9). Pool 74.8 % (quota file, 11:42).
+
+The track A screen (A 007 plus r153's speed options, max_steps 583, three H200 seeds, no_save) is the next long
+item if r153's fast arm counts, and H200 jobs have waited up to about 27 h to start. So that it gathers age while
+r153 waits, three preemptable H200 queue workers for `queue/screens_a154.txt` are pending now (31086647, 31086648
+and 31086649; 2 days, time-min 5:30, RESERVE_MIN 330). The queue file stays empty until r153 is read, so a worker
+that starts before then logs "queue empty" and exits, and is resubmitted. If r153's fast arm does not count, the
+workers take whatever track A arm r153's read supports, or are cancelled.
+
+GPUs: r151 (1), r152 (1), r153 (1) and the three screen workers (3): 6 of 6, all pending.
