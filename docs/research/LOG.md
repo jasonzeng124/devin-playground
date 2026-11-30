@@ -13505,3 +13505,14 @@ life), but both values exist when a solved row enters the buffer: the sampler re
   grammar_fast_path, fast_puzzle_draw, the two prefetches; checked in its config.json), and its dev (0.3167) sits near D 008's 0.311, so
   more steps per budget alone has not moved track D. The speed work goes on (INBOX ecb6a0f), but a D record needs a
   change of recipe. Pending: r149 (track A without activation checkpointing) and r151 (fast_reward on a B200).
+
+## 2026-11-30 01:29 EST: r152 submitted (fast_plan_mask and the replay options timed on a B200); the plan for the free slots
+
+- **r152** (31042820, preemptable B200, 2 h; `scripts/research/r152_keeps.sh`, frozen copy ~/speed152): r151's setup
+  with fast_reward on in both arms, and fast_plan_mask, replay_keeps_allowed and replay_keeps_prompt off against on,
+  seeds 0 and 1, 300 timed updates each. Read, set before it runs: the median step over steps 100-299 and the parts
+  setup_plan, rb_allowed and rb_encode. If on is slower than off on both seeds, the three come back off in new configs.
+- **Where the free slots go.** Track D's recipe arms have not moved the dev mean on D 008's base (r146, r150), and
+  r150's control already has the newer speed options. Track A is the track where speed buys schedule: A 007 stops at
+  467 of its 583 scheduled steps when its time runs out. So the next long item is track A, built on r149's read
+  (activation checkpointing off on the H200) and the speed options that carry over to track A. r149 is pending.
