@@ -13425,7 +13425,7 @@ constrained-logit pairs: a Python loop over every completion token that extends 
   `np.concatenate` and the logit rows with `np.repeat`. Sets that are not tuples are converted without the cache.
 - Equivalence: `tests/test_fast_plan_mask.py` compares every tensor of `_plan_update`'s output (rows, token indices,
   prompt groups, mask triples; main and replayed rows) with the option off and on, over 6 random batches with free
-  tokens, shared and fresh sets, empty sets and list sets, and one batch without `allowed`. Ruff and pytest pass.
+  tokens, shared and fresh sets, empty sets and list sets, and one batch without `allowed`. Ruff and pytest pass (245 tests).
 - CPU benchmark (login node, 1 thread, the batch above, median of 30; two passes per arm):
 
 | `_plan_update` | off (ms) | on (ms) |
