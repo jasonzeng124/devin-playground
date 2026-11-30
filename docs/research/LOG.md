@@ -13482,3 +13482,26 @@ life), but both values exist when a solved row enters the buffer: the sampler re
   not used.
 - By the standing rule (INBOX 11-25), both options go on in new configs with the others. Queued configs, r150 and r151
   are not changed. Not yet measured on a GPU node.
+
+## 2026-11-30 01:28 EST: r150 read: lr18's Engaging pair is negative, so lr18 is closed; seed 4 cancelled
+
+- **r150 seed 3** (H200, RL only from D 008's pretrained weights, 18,000 s): d008rl_ctl_eng 0.3167, d008rl_lr18_eng
+  0.3067 (it resumed from its 11:49 state on node4800 and finished at 05:51Z). The pair is -0.0100.
+
+  | pair | lr18 - ctl |
+  |---|---|
+  | box seed 0 | +0.0267 |
+  | box seed 1 | -0.0050 |
+  | box seed 2 | +0.0417 |
+  | Engaging seed 3 | -0.0100 |
+  | mean of 4 | +0.0133, 2 of 4 positive |
+
+- The rule (LOG 11-29 04:18) needs at least 4 of 5 pairs positive. Two of four are already negative, so seed 4 cannot
+  change the verdict: **lr 1.8e-5 does not meet the RL arm rule and is closed**. D 008's lr 1.2e-5 stays.
+- Seed 4 was running (lr18, worker 30938644, from 05:51Z) and its control was pending with a resume state. Both
+  workers and the spare pending worker (30938644, 30948411, 30935369) are cancelled, since a fifth pair no longer
+  decides anything. That frees two H200 slots.
+- r150's control already carries the speed options that came after D 008 (compile_update, update_capture,
+  grammar_fast_path, fast_puzzle_draw, the two prefetches; checked in its config.json), and its dev (0.3167) sits near D 008's 0.311, so
+  more steps per budget alone has not moved track D. The speed work goes on (INBOX ecb6a0f), but a D record needs a
+  change of recipe. Pending: r149 (track A without activation checkpointing) and r151 (fast_reward on a B200).
