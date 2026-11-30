@@ -116,6 +116,16 @@ class GRPOConfig:
     # joined and repeated in numpy, instead of a Python loop that extends two lists by every allowed id; the same
     # index tensors, less host time in the update's setup (r147's setup_plan, LOG 2026-11-29)
     fast_plan_mask: bool = False
+    # with reuse_sampler_allowed and sil_rows: a buffer entry keeps the allowed sets the sampler recorded for its row
+    # (when the row's valid tokens are exactly those positions, as `_allowed_tokens` checks) and a replayed row takes
+    # them instead of walking the grammar again in `_replay_batch`; the same values, less host time (r147's
+    # rb_allowed, LOG 2026-11-29). Hindsight-relabelled entries keep none (their puzzle is not the sampled one)
+    replay_keeps_allowed: bool = False
+    # with sil_rows: a buffer entry keeps its prompt's puzzle tokens (the sampled row's prompt after the shared prefix)
+    # and a replayed batch whose entries all have them lays them out as `_encode_prompts` does instead of tokenizing the
+    # prompts again; the same ids, less host time (r147's rb_encode, LOG 2026-11-29). Hindsight-relabelled entries,
+    # and runs whose prompts do not split exactly at the prefix (prefix_len 0), keep none
+    replay_keeps_prompt: bool = False
     adv_norm: str = "std"
     # multiplies the positive advantages (W-REINFORCE, Zhu et al. 2025): below 1 damps the push toward sampled
     # solutions, which narrows the policy, and keeps the push away from failures; 1 = unchanged
@@ -595,9 +605,27 @@ def _encode_prompts(tokenizer, puzzles, config: GRPOConfig, device: torch.device
         kwargs = {"pad_to_multiple_of": multiple} if multiple > 1 else {}
         encoded = tokenizer(prompts, return_tensors="pt", padding=True, **kwargs)
         return {"input_ids": encoded["input_ids"].to(device), "attention_mask": encoded["attention_mask"].to(device)}, 0
+    return _lay_out_prompts(prefix_ids, suffix_ids, tokenizer.pad_token_id, multiple, device)
+
+
+def _kept_prompts(tokenizer, puzzles, suffix_ids: list, config: GRPOConfig, device: torch.device) -> tuple[dict, int] | None:
+    """replay_keeps_prompt: `_encode_prompts(tokenizer, puzzles, config, device)` from each puzzle's kept suffix ids,
+    or None when the prompt style does not split exactly at the prefix (then `_encode_prompts` is the way)."""
+    style = config.prompt_style
+    prefix, suffix = split_prompt(puzzles[0], few_shot=config.few_shot, style=style)
+    prefix_ids = tokenizer.encode(prefix)
+    exact = _SPLIT_IS_EXACT.setdefault(tokenizer, {})
+    if style not in exact:
+        exact[style] = tokenizer.encode(prefix + suffix) == prefix_ids + tokenizer.encode(suffix, add_special_tokens=False)
+    if not exact[style]:
+        return None
+    return _lay_out_prompts(prefix_ids, [ids.tolist() for ids in suffix_ids], tokenizer.pad_token_id, max(1, config.pad_to_multiple), device)
+
+
+def _lay_out_prompts(prefix_ids: list, suffix_ids: list, pad, multiple: int, device: torch.device) -> tuple[dict, int]:
+    """`[shared prefix][pad...][puzzle suffix]` rows (`_encode_prompts`), the width a multiple of `multiple`."""
     width = len(prefix_ids) + max(len(ids) for ids in suffix_ids)
     width = -(-width // multiple) * multiple
-    pad = tokenizer.pad_token_id
     rows, mask = [], []
     for ids in suffix_ids:
         fill = width - len(prefix_ids) - len(ids)
@@ -746,17 +774,21 @@ class _Replay:
         self.added: Counter = Counter()  # per pool, entries ever added (the next slot to overwrite once it is full)
         self.rng = random.Random(seed)  # its own stream, so the puzzle mix draws as it does without replay
         self._pool, self._tokenizer = None, None  # prefetch_replay's thread and tokenizer copy, made on first use
+        self.kept: dict[str, list] = {}  # per pool, per entry: (allowed sets, prompt suffix ids), each None when not kept
 
     def __len__(self) -> int:
         return sum(len(pool) for pool in self.pools.values())
 
-    def add(self, puzzle, tokens: np.ndarray) -> None:
+    def add(self, puzzle, tokens: np.ndarray, allowed: list | None = None, suffix: np.ndarray | None = None) -> None:
         key = (puzzle.level or "") if self.by_level else ""
         pool = self.pools.setdefault(key, [])
+        kept = self.kept.setdefault(key, [])
         if len(pool) < self.capacity:
             pool.append((puzzle, tokens))
+            kept.append((allowed, suffix))
         else:
             pool[self.added[key] % self.capacity] = (puzzle, tokens)  # the oldest entry
+            kept[self.added[key] % self.capacity] = (allowed, suffix)
         self.added[key] += 1
 
     def ahead(self, tokenizer, config: GRPOConfig):
@@ -771,11 +803,19 @@ class _Replay:
     def draw(self, n: int) -> list:
         """Up to `n` entries: each draw picks a pool uniformly among those holding anything, then the pool gives
         that many distinct entries (all of them if it holds fewer)."""
+        return [self.pools[key][i] for key, i in self._draw_at(n)]
+
+    def draw_kept(self, n: int) -> tuple[list, list]:
+        """`draw` (the same rng use, so the same entries) and each entry's kept (allowed sets, prompt suffix ids)."""
+        at = self._draw_at(n)
+        return [self.pools[key][i] for key, i in at], [self.kept[key][i] for key, i in at]
+
+    def _draw_at(self, n: int) -> list:
         keys = sorted(self.pools)
         if not keys:
             return []
         wanted = Counter(self.rng.choice(keys) for _ in range(n))
-        return [self.pools[key][i] for key in keys for i in self.rng.sample(range(len(self.pools[key])), min(wanted[key], len(self.pools[key])))]
+        return [(key, i) for key in keys for i in self.rng.sample(range(len(self.pools[key])), min(wanted[key], len(self.pools[key])))]
 
 
 @dataclass
@@ -818,12 +858,19 @@ def _replay_batch(replay: _Replay, tokenizer, config: GRPOConfig, device: torch.
     """This step's draws from the buffer (None while it is empty). Each row is the stored puzzle's prompt followed
     by the stored completion tokens, unchanged. `parts` (time_update_parts): its pieces go to t_part_rb_draw,
     _encode, _fill and _allowed (`_lap`)."""
-    drawn = replay.draw(_replay_rows(config)[0])
+    if config.replay_keeps_allowed or config.replay_keeps_prompt:
+        drawn, kept = replay.draw_kept(_replay_rows(config)[0])
+    else:
+        drawn, kept = replay.draw(_replay_rows(config)[0]), None
     if not drawn:
         return None
     puzzles = [puzzle for puzzle, _ in drawn]
+    stored = [allowed for allowed, _ in kept] if config.replay_keeps_allowed else None
     _lap(parts, "rb_draw", device)
-    encoded, prefix_len = _encode_prompts(tokenizer, puzzles, config, device)
+    laid_out = None
+    if config.replay_keeps_prompt and all(suffix is not None for _, suffix in kept):
+        laid_out = _kept_prompts(tokenizer, puzzles, [suffix for _, suffix in kept], config, device)
+    encoded, prefix_len = laid_out if laid_out is not None else _encode_prompts(tokenizer, puzzles, config, device)
     _lap(parts, "rb_encode", device)
     width = max(1, max(len(tokens) for _, tokens in drawn))
     completion = torch.full((len(drawn), width), tokenizer.pad_token_id or 0, dtype=torch.long)
@@ -835,7 +882,7 @@ def _replay_batch(replay: _Replay, tokenizer, config: GRPOConfig, device: torch.
     attention = torch.cat([encoded["attention_mask"], mask.to(device)], dim=1)
     prompt_width = encoded["input_ids"].shape[1]
     _lap(parts, "rb_fill", device)
-    allowed = _allowed_tokens(tokenizer, ids, attention, prompt_width, puzzles, config.think_budget) if config.constrain_answer else None
+    allowed = _allowed_tokens(tokenizer, ids, attention, prompt_width, puzzles, config.think_budget, stored) if config.constrain_answer else None
     _lap(parts, "rb_allowed", device)
     return _ReplayBatch(ids, attention, prompt_width, prefix_len, allowed)
 
@@ -1466,15 +1513,17 @@ def _grammar(tokenizer) -> AnswerGrammar:
 def _allowed_tokens(tokenizer, generated, attention, prompt_width, puzzles, think_budget: int = 0, sampled: list | None = None) -> list:
     """Per row, per completion token: the ids the constrained sampler allowed there (None = free text).
 
-    `sampled` (reuse_sampler_allowed): per row, the sets the sampler recorded as it went. A row takes them as they are
-    when its valid tokens are exactly the first len(sampled[r]) positions; any other row is recomputed."""
+    `sampled` (reuse_sampler_allowed, replay_keeps_allowed): per row, the sets the sampler recorded as it went, or None.
+    A row takes them as they are when its valid tokens are exactly the first len(sampled[r]) positions; any other row
+    is recomputed."""
     grammar = _grammar(tokenizer)
     valid = attention[:, prompt_width:].bool()
     completion = generated[:, prompt_width:]
     reuse = [False] * len(puzzles)
     if sampled is not None:
-        lengths = torch.tensor([len(a) for a in sampled], device=valid.device).unsqueeze(1)
+        lengths = torch.tensor([-1 if a is None else len(a) for a in sampled], device=valid.device).unsqueeze(1)
         reuse = valid.eq(torch.arange(valid.shape[1], device=valid.device).unsqueeze(0) < lengths).all(1).tolist()
+        reuse = [ok and a is not None for ok, a in zip(reuse, sampled)]
     return [sampled[r] if reuse[r] else grammar.allowed_per_position(completion[r][valid[r]].tolist(), p.numbers, p.ops, think_budget)
             for r, p in enumerate(puzzles)]
 
@@ -1540,7 +1589,15 @@ def grpo_step(
     solved_samples = []  # what goes into the buffer after the update: the puzzle and the sample's tokens as the update sees them
     if store:
         sampled, sampled_valid = generated[:, prompt_width:].cpu().numpy(), attention[:, prompt_width:].bool().cpu().numpy()
-        solved_samples = [(puzzle, sampled[row][sampled_valid[row]].astype(np.int32)) for row, puzzle in store]
+        solved_samples = [(puzzle, sampled[row][sampled_valid[row]].astype(np.int32), None, None) for row, puzzle in store]
+        if config.replay_keeps_allowed and sampler_allowed is not None and not hindsight:  # each row's recorded sets,
+            # when its valid tokens are exactly the recorded positions (`_allowed_tokens`'s reuse rule)
+            solved_samples = [(puzzle, tokens, a if a is not None and len(a) == len(tokens) and sampled_valid[row][: len(a)].all() else None, None)
+                              for (row, _), (puzzle, tokens, _, _) in zip(store, solved_samples) for a in (sampler_allowed[row],)]
+        if config.replay_keeps_prompt and prefix_len > 0 and not hindsight:  # each row's prompt after the shared prefix
+            prompt, prompt_valid = generated[:, prefix_len:prompt_width].cpu().numpy(), attention[:, prefix_len:prompt_width].bool().cpu().numpy()
+            solved_samples = [(puzzle, tokens, a, prompt[row][prompt_valid[row]].astype(np.int32))
+                              for (row, _), (puzzle, tokens, a, _) in zip(store, solved_samples)]
     all_rewards = rewards
     all_groups = all_rewards.reshape(len(puzzles), config.group_size)
     informative_groups = int((all_groups.std(dim=1, unbiased=False) > 0).sum().item())
@@ -1575,8 +1632,8 @@ def grpo_step(
         model, ref_model, generated, attention, advantages, prompt_width, prefix_len, config, optimizer, device, dist, allowed, sampler_lp,
         replayed, lm, pg_skip, parts,
     )
-    for puzzle, tokens in solved_samples:  # after the update: a step never replays its own samples
-        replay.add(puzzle, tokens)
+    for puzzle, tokens, kept_allowed, kept_suffix in solved_samples:  # after the update: a step never replays its own samples
+        replay.add(puzzle, tokens, kept_allowed, kept_suffix)
     _lap(parts, "post", device)
     t_update = _now(device) - t0 - t_sample
     # global batch statistics: sums over ranks of [reward, solved, malformed, samples, informative, kept, entropy, kl, loss]
@@ -1962,6 +2019,8 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
         raise ValueError("constrain_batched needs constrain_answer and rollout_backend='vllm'")
     if config.reuse_sampler_allowed and not (config.constrain_answer and config.rollout_backend == "native"):
         raise ValueError("reuse_sampler_allowed needs constrain_answer and rollout_backend='native'")
+    if config.replay_keeps_allowed and not config.reuse_sampler_allowed:
+        raise ValueError("replay_keeps_allowed needs reuse_sampler_allowed")
     if config.factored_grammar and not (config.constrain_answer and config.rollout_backend == "native"):
         raise ValueError("factored_grammar needs constrain_answer and rollout_backend='native'")
     if config.grammar_fast_path and not (config.constrain_answer and config.rollout_backend == "native"):

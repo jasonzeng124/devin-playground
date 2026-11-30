@@ -13443,3 +13443,42 @@ constrained-logit pairs: a Python loop over every completion token that extends 
 - Jobs: r150 ctl_eng seed 4 (30948411) was preempted on node4900 after starting at 17:04 and is pending; it resumes
   from its 20:05 state (not a host failure). lr18_eng seed 3 (30938644) is also pending to resume. At 20:22 both wait
   on priority. r149, r151 and lr18_eng seed 4 wait. GPUs 5 of 6.
+
+## 2026-11-29 20:54 EST: replay_keeps_allowed and replay_keeps_prompt: replayed rows reuse what the step already computed; the same batch, 12.4 to 2.2 ms
+
+The next serial pieces of r147's all-on B200 step (LOG 2026-11-29 20:25): the replay batch's `rb_allowed` (7.2 ms) and
+`rb_encode` (5.6 ms). Each replayed row's allowed sets were walked through the grammar again and its prompt tokenized
+again every time it was drawn. A cache at draw time would mostly miss (an entry is drawn about 0.4 times in its buffer
+life), but both values exist when a solved row enters the buffer: the sampler recorded the row's allowed sets
+(reuse_sampler_allowed), and the sampled batch holds its prompt tokens.
+
+- New option `replay_keeps_allowed` (off by default; needs reuse_sampler_allowed): a buffer entry keeps the sampler's
+  sets for its row when the row's valid tokens are exactly the recorded positions (`_allowed_tokens`' reuse rule), and
+  `_allowed_tokens` takes them for a replayed row. Entries without them (hindsight relabelling, or rows that fail the
+  rule) are recomputed as before.
+- New option `replay_keeps_prompt` (off by default): an entry keeps its prompt's tokens after the shared prefix; a
+  replayed batch whose entries all have them is laid out by the same code as `_encode_prompts` (`_lay_out_prompts`,
+  factored out of it unchanged) after the same exact-split check. Hindsight entries and runs whose prompts do not split
+  exactly at the prefix keep none and tokenize as before.
+- `_Replay` keeps these beside its (puzzle, tokens) entries and `draw_kept` returns them with the entries, using the rng
+  as `draw` does. Memory: about 1.5 KB an entry, so tens of MB for a full by-level buffer.
+- Equivalence: `tests/test_replay_keeps.py` trains a tiny native-backend model three steps with self-imitation (every
+  sample counted solved so the buffer fills), both options off and both on. The final weights are equal and the logged
+  loss, kl, reward, entropy and sil numbers are equal. Every on-run call checks the stored sets against recomputed ones
+  and the laid-out prompts against `_encode_prompts`, and the test checks that stored values were used. Ruff and
+  pytest pass (247 tests).
+- CPU benchmark (login node, 1 thread; real tokenizer and grammar; a by-level buffer of 512 entries; `_replay_batch`
+  with sil_rows 64, median of 35 draws; two passes per arm). The batches were checked equal.
+
+| `_replay_batch` | off (ms) | on (ms) |
+|---|---|---|
+| pass 1 | 12.31 | 2.16 |
+| pass 2 | 12.42 | 2.19 |
+| rb_allowed | 4.59, 4.70 | 0.10, 0.10 |
+| rb_encode | 6.82, 6.85 | 1.26, 1.28 |
+
+  About 10.19 ms less a step on this CPU. Batch tokenizing (one `tokenizer(...)` call) was also tried for
+  `rb_encode`: the same ids, but it only helps with several tokenizer threads (5.8 to 2.1 ms on 4, 5.0 ms on 1), so it is
+  not used.
+- By the standing rule (INBOX 11-25), both options go on in new configs with the others. Queued configs, r150 and r151
+  are not changed. Not yet measured on a GPU node.
