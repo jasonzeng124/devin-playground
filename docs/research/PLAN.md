@@ -1,10 +1,12 @@
-# Autoresearch plan (2026-10-19 to 2026-12-19)
+# Autoresearch plan (from 2026-10-19; no end date since 2026-11-30)
 
 The maintainer froze the v3 rules on 2026-10-19 (`docs/RULES_v3.md` at 13dbe32, with external
 data allowed) and asked for a month of autonomous research: "just autoresearch for a month and
 see what you get". This file is the plan and the operating rules; `LOG.md` is the dated lab
 notebook. Both live on branch `research/2026-10`. On 2026-11-10 the maintainer extended the run
-by a month, to 2026-12-19 (INBOX 2026-11-10), and the agenda at the end was revised that day.
+by a month, to 2026-12-19 (INBOX 2026-11-10), and the agenda at the end was revised that day. On 2026-11-30
+the maintainer removed the end date ("just keep going ig why stop", INBOX 2026-11-30); the timeline at
+the end was revised that day.
 
 **Goal (maintainer, 2026-10-19): log the best records under the current rules, and run a record
 attempt for any substantial improvement.** Screens exist to find record candidates; the run is
@@ -255,5 +257,12 @@ Rough timeline for the extension:
 - 11-18 to 11-25: the H100 box day, then its results. D6 follow-ups, D7 and D8 on Engaging.
 - 11-26 to 12-06: the H200 box day (11-28). The D10 stack and its promotion screen on Engaging.
   The A7 promotion screen.
-- 12-07 to 12-16: record runs for whatever qualifies, and last screens.
-- 12-17 to 12-19: no new arms. The final LOG summary, then the loop stops.
+- 12-07 to 12-14: record runs for whatever qualifies, and screens. The 12-09 H100 box is the last AWS block
+  (none more planned); its queue is planned again by 12-08.
+- 12-15: Engaging maintenance (all nodes); jobs started before it need `--time-min` to fit.
+- Around 12-19: a summary of the run so far in LOG (records, what held up, what closed), and this timeline
+  revised. The run goes on after it (no end date, INBOX 2026-11-30).
+- After 12-19: Engaging is the only GPU source, and our fair-share is low (74 rlvr GPU-hours in the 7 days to
+  11-30), so starts are slow. Favor items that can lead to a record: track A's screen with the speed stack
+  (A 007's full 583-step schedule), track D changes aimed past its 0.31-0.32 plateau, and speed pieces that
+  buy steps (sil, the sampler's host mask). Fewer, longer items; one pending worker per item.

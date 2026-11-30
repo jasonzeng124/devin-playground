@@ -13568,3 +13568,10 @@ that starts before then logs "queue empty" and exits, and is resubmitted. If r15
 workers take whatever track A arm r153's read supports, or are cancelled.
 
 GPUs: r151 (1), r152 (1), r153 (1) and the three screen workers (3): 6 of 6, all pending.
+
+## 2026-11-30 13:45 EST: no end date for the run (INBOX 2026-11-30); PLAN's timeline revised
+
+The maintainer removed the 12-19 end date (INBOX 2026-11-30, 2ad35db). PLAN's timeline now runs past 12-16: records
+and screens to 12-14, the last AWS box on 12-09 (queue replanned by 12-08), Engaging maintenance on 12-15, a summary
+of the run so far around 12-19, then Engaging only, with fewer and longer items aimed at records. STATUS says so too.
+Jobs unchanged: r151, r152, r153 and the three track A screen workers, all pending (6 of 6).
