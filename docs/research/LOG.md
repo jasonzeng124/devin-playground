@@ -13700,3 +13700,12 @@ them to be large.
 GPUs: 4 of 6 (r155 and r154's three workers, all pending). Quota at 15:03: pool 75.0 %. The scratch file count is
 98.9 % (989K of 1.0M), up from 95.3 % at 11:00. It is shared with the account's other jobs. r154 and r155 write
 nothing to scratch.
+
+## 2026-12-01 17:10 EST: full wake: r154 and r155 still pending; scratch file count raised in QUESTIONS
+
+No job has started or finished since 15:18. r154's three preemptable H200 workers (31086647-49, priority 39,656) and
+r155 (31230154, preemptable B200, priority 31,495) are pending on priority. The held jobs are unchanged. GPUs: 4 of 6,
+all pending. Quota at 16:35: pool 75.0 %. Scratch files are at 99.8 % of the 1.0M limit, shared with the account's
+other jobs. That is noted in QUESTIONS (informing only), because nothing of mine writes there. The weekly Claude
+usage report (17:07) shows 87 % used, of which this agent is 3.5 points. The plan is unchanged: read r155 against
+its rule (LOG 15:18), and decide the free slots after r154's first seed.

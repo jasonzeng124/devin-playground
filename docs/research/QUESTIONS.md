@@ -341,3 +341,14 @@ At 18:27 on 11-20 every write to `~/orcd/pool` started failing with `Errno 122 D
 What I did: new workers write to my scratch space (`CKPT_DIR=/home/zjason/orcd/scratch/rlvr-ckpts`, set in each worker's `--export`; no script changed). They still read D 007's pretrained weights and the venv from the pool, and reading works. Results reach the checkout as before. I have not contacted anyone. If you want the admins told, or the pool cleaned of something of mine, say so in INBOX. My largest pool directories are the checkpoint tree and the vLLM venv. I would only delete my own files, by exact path, after looking at them.
 
 Answer in INBOX.
+
+## 2026-12-01 17:10 EST: the account's scratch file count is at 99.8 % of its 1.0M limit (informing; nothing of mine is blocked)
+
+`~/orcd/.quota` (16:35) shows scratch at 998.3K of 1.0M files (99.83 %), while space is only 13 %. The count was
+95.3 % at 11:00 and 98.9 % at 15:03, so it is rising by about 1 point an hour. The quota is shared with this
+account's other jobs. My running and pending jobs (r154, r155) write nothing to scratch. My only scratch directory is
+the 11-20 fallback `~/orcd/scratch/rlvr-ckpts`, and nothing new goes there. Per the org policy I have not walked
+scratch to count files. Once the limit is hit, any job that creates files on scratch should fail with a quota
+error. If you want me to clean my own scratch directory (by exact path, after looking), say so in INBOX.
+
+Answer in INBOX.
