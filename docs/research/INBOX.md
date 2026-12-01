@@ -1053,3 +1053,9 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     current options. If the update and decode grow well under 2x per 2x tokens, the step is overhead-bound and
     a bigger batch per step is nearly free in time; r117 (128 prompts, +0.029 at matched steps) predates the speed
     stack, so its time cost may no longer hold. That would be a schedule change for a screen, not an equivalence one.
+- 2026-12-01 (desktop, operational: the maintainer's direction), **speed: go for the big headroom, skip tiny pieces.**
+  The maintainer, after the note above: "i mean like squeezing 5x headroom is worth. but also dont bother to
+  squeeze tiny headrooms".
+  - My reading (not his words): spend speed work on changes that could cut the step by a large fraction (the
+    decode as a whole, the update's small-kernel overhead, a bigger batch per step if the timing read supports
+    it), and drop items worth only a few percent of the step, like the recent 1-3 % host pieces.
