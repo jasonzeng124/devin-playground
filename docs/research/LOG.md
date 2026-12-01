@@ -13678,3 +13678,25 @@ The three free GPU slots stay free for now. Track D's recipe arms have not moved
 the next track A arm depends on what r154's first seed shows: its late-step memory against the 135 GB limit and
 how many steps fit in 17,400 s. If the pace leaves the cosine short, the next arm trims time elsewhere
 (for example the keep_best_dev evals); if it fits, a larger batch or a longer cosine is the next question.
+
+## 2026-12-01 15:18 EST: speed direction noted (INBOX ac662ae, acbc84b); r155 submitted (B200 step against batch size)
+
+Two INBOX notes came in this afternoon. The first estimates (unmeasured) that the B200 step could be 4-6x faster,
+with nearly all of the gap in overhead and small kernels, not arithmetic. It suggests timing the step at 64, 128 and
+256 prompts per step. The second gives the maintainer's direction: pursue the large gains and skip pieces worth only
+a few percent of the step. So the host-mask and sil items from 12-01 00:02 are dropped unless a measurement shows
+them to be large.
+
+- **r155** (31230154, preemptable B200, 2.5 h; `scripts/research/r155_batch.sh`, frozen copy ~/speed155):
+  - Setup: r152's profile setup with every new-config speed option on, seed 0, 300 timed updates per arm.
+  - Arms: prompts_per_step 64, 128 and 256 at micro_batch_tokens 65536; and 256 at micro_batch_tokens 262144, which
+    keeps the number of micro-batches at what 64 uses.
+  - Read: the median step, generate and update over steps 100-299, and the step time per prompt against 64.
+- **Read rule, set before it runs.** If the 128-prompt step is under 1.5x the 64-prompt step, the step is mostly
+  overhead. Then a bigger batch per step is cheap in time, and a 128-prompt screen at matched wall time (r117 measured
+  +0.029 at matched steps before the speed stack) becomes the next candidate for a free slot. If the step grows close
+  to 2x, the speed work goes to the decode and update kernels themselves instead.
+
+GPUs: 4 of 6 (r155 and r154's three workers, all pending). Quota at 15:03: pool 75.0 %. The scratch file count is
+98.9 % (989K of 1.0M), up from 95.3 % at 11:00. It is shared with the account's other jobs. r154 and r155 write
+nothing to scratch.
