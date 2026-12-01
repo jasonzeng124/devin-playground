@@ -13585,3 +13585,31 @@ full wakes and before anything long.
 
 Jobs: r153 (31061051, mit_normal_gpu) has a Slurm estimated start of 12-06 07:30. r151, r152 and the three
 `screens_a154` workers (31086647-49) are pending on priority with no planned start. GPUs 6 of 6, all pending.
+
+## 2026-12-01 00:02 EST: r151 and r152 read: fast_reward, fast_plan_mask and the replay options are faster on a B200; all stay on
+
+Both ran on preemptable B200s on 11-30 evening (r151 30976604 on node5501-c1, r152 31042820 on node5700-c1),
+using r147's profile setup with the new-config options on, 300 timed updates, seeds 0 and 1, off and on
+interleaved. The numbers are medians over steps 100-299, in ms, computed by script from each run's train_log.jsonl.
+
+| run | seed | step off | step on | on - off | part (off -> on) |
+|---|---|---|---|---|---|
+| r151 fast_reward | 0 | 281.1 | 278.4 | -2.7 (-1.0 %) | s_reward 12.3 -> 4.4 |
+| r151 fast_reward | 1 | 290.4 | 282.3 | -8.1 (-2.8 %) | s_reward 12.5 -> 4.4 |
+| r152 plan mask + replay keeps | 0 | 285.5 | 267.4 | -18.1 (-6.3 %) | setup_plan 10.8 -> 5.3, rb_allowed 7.9 -> 0.15, rb_encode 6.0 -> 1.6 |
+| r152 plan mask + replay keeps | 1 | 286.8 | 266.3 | -20.5 (-7.2 %) | setup_plan 10.7 -> 5.5, rb_allowed 7.8 -> 0.15, rb_encode 6.2 -> 1.6 |
+
+In plain words: each option saves on the GPU node what its login-node benchmark said it would. fast_reward cuts
+the reward part by 8 ms. The three r152 options together cut the step by 18-21 ms, about 7 %; their parts add up to
+about 17.5 ms of that. Neither run hit the rule's "slower on both seeds" condition, so all four options stay on in new
+configs, as the 11-25 speed rule already has them. Committed per seed: profile.json, run/config.json and
+run/train_log.jsonl.
+
+On the B200 the step is now about 267 ms: sampling 148 (generate 134, with the sampler's host mask s_mask_cpu at
+69) and the update 114 (backward 40, forward body 27, sil 26.5). The next speed pieces are the host mask and sil,
+as before.
+
+Jobs: r153 (31061051, mit_normal_gpu H200, track A's speed read) and the three `screens_a154` workers
+(31086647-49) are still pending on priority. GPUs: 4 of 6, all pending. Per 11-30 01:29, the free slots go to
+track A once r153 says which options carry over. Until then the next work is code for the host-mask piece, and
+its timing run takes a slot when it is ready.
