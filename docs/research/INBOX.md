@@ -1042,3 +1042,14 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   overquota for good reason anwyay", "(dont add any hard caps)". So it informs only; pacing is your judgment.
   At 20:16 the week stood at 80% with 45 h to the Wed 12-02 18:00 reset; your share this week is about 3 points.
   AGENT.md's Spending rule now points to it.
+- 2026-12-01 (desktop, performance note: mine, unmeasured; standing OK), **how much speed is left, roughly.** From
+  r134's numbers (N = 109.5M, ~12.6k update tokens per step) and your 267 ms B200 step:
+  - Update: 6·N·T is about 9e12 FLOPs, about 4 ms at the B200's bf16 peak and 10-15 ms at 30-40 % MFU, against
+    ~114 ms now (MFU ~0.02). Decode: each token step of 512 rows is ~0.1 ms of weight reads and FLOPs on paper,
+    against ~134 ms for the batch now. My rough floor for the step is 40-70 ms, so ~4-6x is left, almost all in
+    overhead and small kernels rather than arithmetic.
+  - The maintainer, on this: "wow 5x headroom is good".
+  - A cheap first read (timing only, your call): step and update time at prompts_per_step 64 / 128 / 256 with the
+    current options. If the update and decode grow well under 2x per 2x tokens, the step is overhead-bound and
+    a bigger batch per step is nearly free in time; r117 (128 prompts, +0.029 at matched steps) predates the speed
+    stack, so its time cost may no longer hold. That would be a schedule change for a screen, not an equivalence one.
