@@ -13613,3 +13613,20 @@ Jobs: r153 (31061051, mit_normal_gpu H200, track A's speed read) and the three `
 (31086647-49) are still pending on priority. GPUs: 4 of 6, all pending. Per 11-30 01:29, the free slots go to
 track A once r153 says which options carry over. Until then the next work is code for the host-mask piece, and
 its timing run takes a slot when it is ready.
+
+## 2026-12-01 00:04 EST: correction: the host mask is not the next speed piece
+
+The 12-01 00:0x entry named the sampler's host mask (s_mask_cpu, 69 ms on the B200) and sil (26.5 ms) as the next
+speed pieces. That was wrong about the host mask. The r143 read (LOG 11-27 08:04) found that the host grammar already
+runs while the GPU decodes the next token: taking 18 ms of it off the host saved no wall time. So cutting the host
+mask further would not shorten the step, and no code for it will be written.
+
+sil is one more forward and backward pass, over the step's 64 replayed rows (r152 rk_on seed 0: one sil micro-batch,
+median 26.5 ms, next to 30.5 ms forward body and 41.8 ms backward for the sampled rows). update_capture already runs it
+as CUDA graphs, so merging it into the main micro-batches would mostly save the launch, which the graphs already
+remove. It is not a cheap piece either.
+
+What is left of the B200 step is mostly GPU work: the decode (already CUDA graphs) and the update's compute. The next
+speed idea needs more study before any code. Nothing about the jobs changes: r153 (31061051) and the three
+`screens_a154` workers (31086647-49) are pending; 4 of 6 GPUs. Per 11-30 01:29, the free slots go to track A once r153
+is read.
