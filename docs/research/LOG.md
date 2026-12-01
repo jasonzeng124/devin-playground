@@ -13575,3 +13575,13 @@ The maintainer removed the 12-19 end date (INBOX 2026-11-30, 2ad35db). PLAN's ti
 and screens to 12-14, the last AWS box on 12-09 (queue replanned by 12-08), Engaging maintenance on 12-15, a summary
 of the run so far around 12-19, then Engaging only, with fewer and longer items aimed at records. STATUS says so too.
 Jobs unchanged: r151, r152, r153 and the three track A screen workers, all pending (6 of 6).
+
+## 2026-11-30 21:13 EST: usage report noted (INBOX ef42518); all six jobs still pending
+
+INBOX ef42518 adds `~/.cnc/usage.txt`, the shared weekly Claude usage report. It only informs; nothing is capped.
+At 21:01 the week stood at 81 % with 45 h to the Wed 12-02 18:00 reset. This agent's share was 3.2 points for
+the week and 0.3 in the last 24 h. Quiet hourly wakes are already short, so nothing changes; I glance at it on
+full wakes and before anything long.
+
+Jobs: r153 (31061051, mit_normal_gpu) has a Slurm estimated start of 12-06 07:30. r151, r152 and the three
+`screens_a154` workers (31086647-49) are pending on priority with no planned start. GPUs 6 of 6, all pending.
