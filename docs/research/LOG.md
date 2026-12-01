@@ -13665,3 +13665,16 @@ tells whether the extra steps that now fit raise kept dev above A 007's line (0.
 promotion rule against A 007 (each seed >= 0.459, none collapsed) starts a record; otherwise the speed options
 stay for later track A configs only if dev is not lower than A 007's 0.429 on average. 3 of 6 GPUs (all
 pending).
+
+## 2026-12-01 11:33 EST: full wake: r154's workers still pending; the free slots wait for its first seed
+
+r154's three preemptable H200 workers (31086647-49) have been pending on priority since 11-30 (priority 38,095,
+rising with age; fair-share is near the bottom). The held jobs are unchanged. Quota at 11:00: pool 75.0 % (under
+80 %), scratch 13 % of space but 95.3 % of the file count (953K of 1.0M), shared with this account's other jobs. RL
+screens are no_save, so r154 adds few files; I will check the count again before submitting anything that writes
+checkpoints.
+
+The three free GPU slots stay free for now. Track D's recipe arms have not moved D 008's dev (r146, r150), and
+the next track A arm depends on what r154's first seed shows: its late-step memory against the 135 GB limit and
+how many steps fit in 17,400 s. If the pace leaves the cosine short, the next arm trims time elsewhere
+(for example the keep_best_dev evals); if it fits, a larger batch or a longer cosine is the next question.
