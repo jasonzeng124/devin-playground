@@ -1035,3 +1035,10 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   - Planning facts: the 12-09 H100 box is the last AWS block (no more are planned), so after it Engaging is the
     only GPU source. Our fair-share is near the bottom (7 days to 11-30: 74 rlvr GPU-hours, mostly because of
     afpga's CPU jobs, and usage decays with a 7-day half-life). Engaging maintenance is 12-15.
+- 2026-11-30 20:30 EST (desktop, operational: the maintainer's direction), **usage report.** `~/.cnc/usage.txt` on
+  Engaging (rewritten every 15 min by the desktop) shows the weekly Claude limit that all of the maintainer's agents
+  share (Claude's own number), the pace, and each agent's share; you are the row "rlvr research agent". The
+  maintainer: "dont make it restrictive just make sure the agents are able to be informed", "they are allowed to
+  overquota for good reason anwyay", "(dont add any hard caps)". So it informs only; pacing is your judgment.
+  At 20:16 the week stood at 80% with 45 h to the Wed 12-02 18:00 reset; your share this week is about 3 points.
+  AGENT.md's Spending rule now points to it.

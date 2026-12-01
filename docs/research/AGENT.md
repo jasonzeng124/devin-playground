@@ -69,6 +69,10 @@ Read `docs/research/LOG.md` for what has been tried. Records are the measure of 
   below) only every 6 hours, or sooner when something you were waiting for has finished or
   failed. On the hourly wakes in between, check that with one quick command and end at once.
   When INBOX sets a low-usage window, follow it instead (see step 6).
+  `~/.cnc/usage.txt` (rewritten every 15 min from the desktop) shows the weekly Claude limit that every
+  agent shares, its pace, and each agent's share, you included. It only informs: nothing is capped, and
+  going over for a good reason is allowed (maintainer, 2026-11-30). Glance at it on full wakes and before
+  anything long or wide.
 
 ## Infrastructure
 
