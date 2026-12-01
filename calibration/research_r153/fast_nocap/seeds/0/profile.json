@@ -1,0 +1,390 @@
+{
+ "config": "records/v3/track_a/007_fp32_mal0_p96_cos583_s467_ent05_keepbest/config.json",
+ "model": "Qwen/Qwen3-1.7B-Base",
+ "set": [
+  "grad_checkpoint=false",
+  "compile_update=true",
+  "fast_puzzle_draw=true",
+  "prefetch_puzzle_draw=true",
+  "prefetch_encode=true",
+  "fast_reward=true"
+ ],
+ "parts": true,
+ "sdpa": "",
+ "gpu": "NVIDIA H200",
+ "torch": "2.13.0+cu130",
+ "warm": 40,
+ "steps": 1,
+ "wall_s_unprofiled_median": 2.665752549888566,
+ "wall_s_unprofiled_by_window": {
+  "1-39": {
+   "n": 39,
+   "median_s": 2.665752549888566
+  }
+ },
+ "walls_unprofiled": [
+  21.063329444965348,
+  1.382967381970957,
+  0.7485012710094452,
+  9.295233900891617,
+  1.2166588488034904,
+  7.157294757897034,
+  2.3380493570584804,
+  2.8182135578244925,
+  2.610359706915915,
+  1.9730835161171854,
+  3.1372153798583895,
+  2.0100274770520627,
+  2.8167672199197114,
+  1.7157709028106183,
+  2.0297511520329863,
+  2.665752549888566,
+  1.9575474041048437,
+  1.4769745860248804,
+  4.573407371994108,
+  2.54101152298972,
+  3.787237828131765,
+  1.9888232790399343,
+  2.4925702828913927,
+  2.9940783239435405,
+  3.2778685609810054,
+  2.6091944978106767,
+  3.2982278489507735,
+  3.4885387611575425,
+  1.9410763329360634,
+  2.8719936048146337,
+  3.6529218510258943,
+  4.38870163098909,
+  3.9926207249518484,
+  2.594774383120239,
+  2.8678101988043636,
+  2.92992508597672,
+  1.5959561420604587,
+  3.3967722358647734,
+  2.706537846941501,
+  2.2613340839743614
+ ],
+ "wall_s_profiled_median": 4.817740012891591,
+ "busy_frac_median": 0.7649687316331527,
+ "busy_s_median": 3.6854204669999686,
+ "per_update": [
+  {
+   "update": 40,
+   "wall_s": 4.817740012891591,
+   "busy_s": 3.6854204669999686,
+   "busy_frac": 0.7649687316331527,
+   "device_events": 86243,
+   "peak_mem_gb": 110.45056009292603,
+   "synchronisations": 397,
+   "kernel launches": 78397,
+   "device-to-host copies": 4238
+  }
+ ],
+ "kernel launches per update": 78397.0,
+ "synchronisations per update": 397.0,
+ "device-to-host copies per update": 4238.0,
+ "top_cuda": [
+  {
+   "op": "aten::mm",
+   "per_update_ms": 1316.0178890000113,
+   "share": 0.17771091337708878,
+   "calls_per_update": 17565.0
+  },
+  {
+   "op": "aten::_efficient_attention_backward",
+   "per_update_ms": 530.1830720000088,
+   "share": 0.07159425321625819,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "fmha_cutlassB_bf16_aligned_128x128_k128_sm80(PyTorchMemEffAttention::AttentionBackwardKernel<cutlass::arch::Sm80, cutlas",
+   "per_update_ms": 530.1830720000088,
+   "share": 0.07159425321625819,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "triton_poi_fused__to_copy__unsafe_view_clone_expand_unsqueeze_0",
+   "per_update_ms": 460.7052240000173,
+   "share": 0.06221218331374723,
+   "calls_per_update": 1680.0
+  },
+  {
+   "op": "nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_NTN",
+   "per_update_ms": 333.183177000002,
+   "share": 0.04499200748064457,
+   "calls_per_update": 2925.0
+  },
+  {
+   "op": "triton_red_fused__to_copy_sum_view_1",
+   "per_update_ms": 214.9154619999926,
+   "share": 0.029021507511496576,
+   "calls_per_update": 1680.0
+  },
+  {
+   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::",
+   "per_update_ms": 206.7660329999826,
+   "share": 0.027921034270822032,
+   "calls_per_update": 10682.0
+  },
+  {
+   "op": "aten::add_",
+   "per_update_ms": 205.4893229999875,
+   "share": 0.027748631371049,
+   "calls_per_update": 10170.0
+  },
+  {
+   "op": "aten::_efficient_attention_forward",
+   "per_update_ms": 168.20370400000488,
+   "share": 0.022713698743079998,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "fmha_cutlassF_bf16_aligned_64x128_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm",
+   "per_update_ms": 168.20370400000488,
+   "share": 0.022713698743079998,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "aten::copy_",
+   "per_update_ms": 154.4041329999829,
+   "share": 0.020850248111349355,
+   "calls_per_update": 4166.0
+  },
+  {
+   "op": "triton_poi_fused__to_copy_1",
+   "per_update_ms": 135.44669200001556,
+   "share": 0.018290294949955484,
+   "calls_per_update": 10632.0
+  },
+  {
+   "op": "nvjet_sm90_tst_256x144_64x4_2x1_v_bz_coopA_NNT",
+   "per_update_ms": 111.40702399999206,
+   "share": 0.01504405385150632,
+   "calls_per_update": 1008.0
+  },
+  {
+   "op": "nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN",
+   "per_update_ms": 98.49870500000156,
+   "share": 0.013300955084517507,
+   "calls_per_update": 341.0
+  },
+  {
+   "op": "triton_poi_fused__to_copy_t_1",
+   "per_update_ms": 89.14957800003405,
+   "share": 0.012038478402148783,
+   "calls_per_update": 5040.0
+  },
+  {
+   "op": "triton_poi_fused__unsafe_view_mul_silu_silu_backward_view_2",
+   "per_update_ms": 84.16973599999392,
+   "share": 0.011366016213224302,
+   "calls_per_update": 1594.0
+  },
+  {
+   "op": "aten::mul",
+   "per_update_ms": 64.54746000000263,
+   "share": 0.008716285826089914,
+   "calls_per_update": 362.0
+  },
+  {
+   "op": "triton_per_fused__to_copy_add_div_expand_mul_pow_sum_view_3",
+   "per_update_ms": 64.1474660000102,
+   "share": 0.00866227189536894,
+   "calls_per_update": 784.0
+  },
+  {
+   "op": "aten::sub",
+   "per_update_ms": 61.46238400000377,
+   "share": 0.008299686873765547,
+   "calls_per_update": 75.0
+  },
+  {
+   "op": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<float> >(at::",
+   "per_update_ms": 61.40612900000194,
+   "share": 0.008292090375635911,
+   "calls_per_update": 54.0
+  },
+  {
+   "op": "nvjet_sm90_tst_256x144_64x4_2x1_v_bz_coopA_TNT",
+   "per_update_ms": 61.0792970000019,
+   "share": 0.008247956011106108,
+   "calls_per_update": 504.0
+  },
+  {
+   "op": "triton_per_fused__to_copy__unsafe_view_add_cat_mean_mul_neg_pow_rsqrt_slice_transpose_unsqueeze_view_2",
+   "per_update_ms": 58.91440400001393,
+   "share": 0.007955615674696347,
+   "calls_per_update": 1680.0
+  },
+  {
+   "op": "nvjet_sm90_tst_256x128_64x4_1x2_h_bz_coopA_NTT",
+   "per_update_ms": 51.927933000000515,
+   "share": 0.00701218462176564,
+   "calls_per_update": 15.0
+  },
+  {
+   "op": "aten::sum",
+   "per_update_ms": 51.553487999995596,
+   "share": 0.006961620747583868,
+   "calls_per_update": 3326.0
+  },
+  {
+   "op": "triton_poi_fused__unsafe_view_mul_silu_2",
+   "per_update_ms": 50.69386199999662,
+   "share": 0.006845539558339099,
+   "calls_per_update": 1680.0
+  }
+ ],
+ "top_cpu": [
+  {
+   "op": "Command Buffer Full",
+   "per_update_ms": 584.9375139999995,
+   "share": 0.11172431035115936,
+   "calls_per_update": 4403.0
+  },
+  {
+   "op": "cudaStreamSynchronize",
+   "per_update_ms": 487.1554269999988,
+   "share": 0.09304772358197473,
+   "calls_per_update": 298.0
+  },
+  {
+   "op": "cudaDeviceSynchronize",
+   "per_update_ms": 390.8503880000012,
+   "share": 0.07465325612503497,
+   "calls_per_update": 99.0
+  },
+  {
+   "op": "cudaLaunchKernel",
+   "per_update_ms": 359.78812700001043,
+   "share": 0.0687202981507039,
+   "calls_per_update": 25492.0
+  },
+  {
+   "op": "aten::mm",
+   "per_update_ms": 294.04649200009203,
+   "share": 0.05616350591917757,
+   "calls_per_update": 17565.0
+  },
+  {
+   "op": "cuLaunchKernel",
+   "per_update_ms": 272.594765999996,
+   "share": 0.05206618058811192,
+   "calls_per_update": 34079.0
+  },
+  {
+   "op": "cuLaunchKernelEx",
+   "per_update_ms": 213.76171599993683,
+   "share": 0.04082894279810775,
+   "calls_per_update": 17595.0
+  },
+  {
+   "op": "CompiledFunctionBackward",
+   "per_update_ms": 176.56216700000707,
+   "share": 0.033723749751126464,
+   "calls_per_update": 3330.0
+  },
+  {
+   "op": "CompiledFunction",
+   "per_update_ms": 167.0700439999895,
+   "share": 0.03191073405190541,
+   "calls_per_update": 3360.0
+  },
+  {
+   "op": "cudaMemcpyAsync",
+   "per_update_ms": 110.07107099999985,
+   "share": 0.021023808873179044,
+   "calls_per_update": 353.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fkket4plycmxbemmbsljn4posl7of7lwyeiy5zmfcs4ibotu7rx5 ##",
+   "per_update_ms": 100.57882099999607,
+   "share": 0.01921076891669026,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fuocs452r3wdlodfxkr3hmpm7hcdjyf3o6sz53clr4usbxpckzgq ##",
+   "per_update_ms": 100.13657000000525,
+   "share": 0.01912629803425668,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "TorchDynamo Cache Lookup",
+   "per_update_ms": 99.5285209999855,
+   "share": 0.019010159380877512,
+   "calls_per_update": 3360.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fr77lick4plp5w72gjnmaucka7rcb44urdibtsfruq6gpy7jnzwy ##",
+   "per_update_ms": 74.62356099997432,
+   "share": 0.01425325900480681,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fy6s2tlcavhk6erapicod6qiezlhx6bkg6iswxmp3jtkx2h6tmv5 ##",
+   "per_update_ms": 66.39496099997416,
+   "share": 0.01268157888829514,
+   "calls_per_update": 405.0
+  },
+  {
+   "op": "## Call CompiledFxGraph f2gxwxmbroe2hqhmrbxejfqguoubgurlma2d6kt5lunfx5a62zuq ##",
+   "per_update_ms": 63.21310600002436,
+   "share": 0.012073837809977532,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fzxqh3u2cqjzuncfbg4jrwmx2g7st36ee2bgjooakheah6ln5ulg ##",
+   "per_update_ms": 62.15451799999598,
+   "share": 0.011871645248518421,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fywow22uaxtsu4orj7x6bdylwtghgo3laingj5hkglpp3gq4b55h ##",
+   "per_update_ms": 60.79082000000033,
+   "share": 0.011611176027567123,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "cudaMemsetAsync",
+   "per_update_ms": 59.34237700001001,
+   "share": 0.011334520331217166,
+   "calls_per_update": 7492.0
+  },
+  {
+   "op": "## Call CompiledFxGraph f2z6zlk2bhkwbbbhkaqncgh566zwhaiarxqupj7xslcwjcuyeuzd ##",
+   "per_update_ms": 57.225895999986186,
+   "share": 0.010930267954784707,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fjvuc5oco3omwbnx2pxzldjucogb4rtojulf7rmag2axdgonffqq ##",
+   "per_update_ms": 57.2094520000088,
+   "share": 0.010927127115784103,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "Pregraph bytecode",
+   "per_update_ms": 55.90847199998642,
+   "share": 0.010678637166337721,
+   "calls_per_update": 3360.0
+  },
+  {
+   "op": "autograd::engine::evaluate_function: CompiledFunctionBackward",
+   "per_update_ms": 55.76743499999746,
+   "share": 0.010651698799109386,
+   "calls_per_update": 3330.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fr2cwwsw6ga74kunmpyfuqdmuiihu6uvkbwaflqel5eito5ztxqo ##",
+   "per_update_ms": 52.989826000009025,
+   "share": 0.010121169567317146,
+   "calls_per_update": 420.0
+  },
+  {
+   "op": "## Call CompiledFxGraph fnyu7r2gpcszm4uvwfeftzlaryrfhfviwsj7f6qkg4uxdmz2swqr ##",
+   "per_update_ms": 51.88020399998108,
+   "share": 0.00990922940322024,
+   "calls_per_update": 405.0
+  }
+ ]
+}

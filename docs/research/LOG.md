@@ -13630,3 +13630,38 @@ What is left of the B200 step is mostly GPU work: the decode (already CUDA graph
 speed idea needs more study before any code. Nothing about the jobs changes: r153 (31061051) and the three
 `screens_a154` workers (31086647-49) are pending; 4 of 6 GPUs. Per 11-30 01:29, the free slots go to track A once r153
 is read.
+
+## 2026-12-01 05:57 EST: r153 read (track A speed on the H200); r154 queued
+
+r153 (31061051, H200 node4100-c1, 36 min) ran A 007's config, seed 0, 40 steps, in three arms. The read
+window is steps 5-40 (`scripts/research/r153_a_fast.sh` has the rule).
+
+| arm | rows | update s per 1k tokens | median step s | median sample s | median update s | peak GB | step-1 loss | step-1 grad norm | counts |
+|---|---|---|---|---|---|---|---|---|---|
+| ctl | 40 | 0.0105 | 18.741 | 15.032 | 3.913 | 101.0 | -0.027986 | 0.103613 | - |
+| fast_nocap | 40 | 0.0087 (-16.5 %) | 18.704 (-0.2 %) | 15.805 | 3.111 | 120.4 | -0.028011 | 0.103408 | yes |
+| fast | 1 | - | - | - | - | OOM | - | - | no |
+
+- `fast` (fast_nocap plus update_host_index and update_capture) ran out of GPU memory in its first update
+  (28 MiB free of 139.8 GiB). update_capture does not fit track A on an H200; it stays off there.
+- `fast_nocap` (grad_checkpoint off, compile_update, fast_puzzle_draw, prefetch_puzzle_draw, prefetch_encode,
+  fast_reward) meets the rule: update -16.5 % per token, peak 120.4 GB (limit 135). Step 1 matches ctl within
+  bf16 tolerance (loss 0.09 %, grad norm 0.2 % apart).
+- The median step is about even because this seed's completions ran longer in that arm (update tokens over
+  steps 5-40 +5.6 %). Sampling per update token is the same (0.0411 vs 0.0413 s per 1k). Per token, the
+  whole step is -2.9 %.
+
+What it means for a full run: from step 101 on, A's update is about 17.4 s of a 33.6 s step (with evals).
+Saving 16.5 % of it is about 2.9 s a step, or 8.5 %. That is short of the 11 % needed for all 583 steps.
+At A 007's pace, 17,400 s holds about 518 steps; with the whole saving on every step it would hold about 566.
+Early steps save less, so the run will most likely still be stopped by the time budget before 583
+(budget_steps_time_stop ends it cleanly). The memory peak was taken early; late steps have longer
+completions, so the 135 GB limit is a risk I will check in the first screen's train log.
+
+Decision, per 11-30 11:53 ("the workers take whatever track A arm r153's read supports"): r154 is
+`calibration/research_r154/a007_fastnocap_s583`, A 007's config with no_save, the fast_nocap options and
+max_steps 583, seeds 0-2 in `queue/screens_a154` for the pending workers 31086647-49 (H200). It
+tells whether the extra steps that now fit raise kept dev above A 007's line (0.459). Read rule: the 3-seed
+promotion rule against A 007 (each seed >= 0.459, none collapsed) starts a record; otherwise the speed options
+stay for later track A configs only if dev is not lower than A 007's 0.429 on average. 3 of 6 GPUs (all
+pending).
