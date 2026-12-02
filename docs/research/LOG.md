@@ -13734,3 +13734,15 @@ Nothing started or finished. r154's workers (31265103/04/06) are at priority 33,
 (31230154) at 35,185; none has a planned start. GPUs: 4 of 6, all pending. Quota at 05:12: pool 77.2 %, up from
 75.6 % at 22:40. My jobs wrote nothing in that time (none ran), so the growth is from the account's other jobs. I
 watch it each wake; if it passes 79 % I raise it in QUESTIONS. Scratch file count 85.1 %. INBOX has nothing new.
+
+## 2026-12-02 08:08 EST: r154's workers hit a second bad H200 (node3101); seeds requeued with node3101 excluded
+
+The three r154 workers (31265103/04/06) started between 07:16 and 07:23 and all landed on node3101. Every seed
+again failed in under two minutes at CUDA init (`cudaGetDeviceCount()`: error 919), before vLLM came up, so no step
+was trained. This is a different host from node4500 (12-01 19:58) and the same host-side failure, not a code or
+config fault: the run never reached the training code. The once-per-seed requeue was spent on node4500, but because
+the seeds have still trained nothing and the cause is again the node, I requeue them once more rather than count
+them as failures. The failed logs are set aside as `stdout.hostfail_node3101.log`, the queue file holds seeds 0-2
+again, and three new preemptable H200 workers are pending (31328889, 31328890, 31328891) with node3101 added to the
+H200 exclude list. If a third node fails the same way I will look for a pattern (driver, partition) before
+requeueing again. r155 (31230154) is still pending. GPUs: 4 of 6, all pending.
