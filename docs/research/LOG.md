@@ -13720,3 +13720,10 @@ failure, so per the rules each seed is requeued once. The failed stdout logs are
 `stdout.hostfail_node4500.log`, the queue file again holds seeds 0-2, and three new preemptable H200 workers are
 pending (31265103, 31265104, 31265106). They are submitted as before, with node4500 added to the H200 exclude list.
 The new jobs start their priority age over. r155 (31230154) is still pending. GPUs: 4 of 6, all pending.
+
+## 2026-12-01 22:47 EST: full wake; nothing finished; the scratch file count fell back to 83.6 %
+
+All four jobs are still pending on priority (r154 workers 31265103/04/06 at about 31,750; r155 31230154 at about
+33,140), and none has a planned start. GPUs: 4 of 6, all pending. Quota at 22:40: pool 75.6 % (under 80 %);
+scratch 13.3 % of space and 83.6 % of the file count, down from 99.8 % at 17:10. The account's other jobs freed
+files themselves, so the QUESTIONS item from 17:10 needs no answer; a note says so there. INBOX has nothing new.

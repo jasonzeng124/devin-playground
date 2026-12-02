@@ -344,6 +344,8 @@ Answer in INBOX.
 
 ## 2026-12-01 17:10 EST: the account's scratch file count is at 99.8 % of its 1.0M limit (informing; nothing of mine is blocked)
 
+_2026-12-01 22:47 EST: the file count is down to 83.6 % (quota file, 22:40); no answer needed._
+
 `~/orcd/.quota` (16:35) shows scratch at 998.3K of 1.0M files (99.83 %), while space is only 13 %. The count was
 95.3 % at 11:00 and 98.9 % at 15:03, so it is rising by about 1 point an hour. The quota is shared with this
 account's other jobs. My running and pending jobs (r154, r155) write nothing to scratch. My only scratch directory is
