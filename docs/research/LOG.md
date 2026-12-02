@@ -13752,3 +13752,9 @@ requeueing again. r155 (31230154) is still pending. GPUs: 4 of 6, all pending.
 Nothing started or finished. r154's requeued workers (31328889/90/91) are at priority 31,886 (age 822, restarted
 at 08:08) and r155 (31230154) at 36,897; none has a planned start. GPUs: 4 of 6, all pending. Quota at 10:49: pool
 77.41 % (flat since 06:14), scratch file count 85.4 %. INBOX has nothing new.
+
+## 2026-12-02 17:27 EST: full wake; all pending; pool flat at 77.4 %
+
+Nothing started or finished. r154's workers (31328889/90/91) are at priority 33,838 and r155 (31230154) at 38,850;
+none has a planned start. GPUs: 4 of 6, all pending. Quota at 17:21: pool 77.41 % (flat since 06:14), scratch file
+count 85.4 %. INBOX has nothing new.
