@@ -13709,3 +13709,14 @@ all pending. Quota at 16:35: pool 75.0 %. Scratch files are at 99.8 % of the 1.0
 other jobs. That is noted in QUESTIONS (informing only), because nothing of mine writes there. The weekly Claude
 usage report (17:07) shows 87 % used, of which this agent is 3.5 points. The plan is unchanged: read r155 against
 its rule (LOG 15:18), and decide the free slots after r154's first seed.
+
+## 2026-12-01 19:58 EST: r154's workers hit a bad H200 (node4500); all three seeds requeued once
+
+r154's three workers finally started between 19:44 and 19:54, and all three landed on node4500. Every seed failed
+in under a minute at CUDA init (`cudaGetDeviceCount()`: error 919). The workers' quick-failure guard stopped each
+worker after its second failure on that node. But the first failure of each worker was not put back, and the last
+worker found the queue empty. So all three seeds (0, 1, 2) ended FAILED, and no step was trained. This is a host
+failure, so per the rules each seed is requeued once. The failed stdout logs are set aside as
+`stdout.hostfail_node4500.log`, the queue file again holds seeds 0-2, and three new preemptable H200 workers are
+pending (31265103, 31265104, 31265106). They are submitted as before, with node4500 added to the H200 exclude list.
+The new jobs start their priority age over. r155 (31230154) is still pending. GPUs: 4 of 6, all pending.
