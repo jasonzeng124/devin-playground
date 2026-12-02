@@ -13746,3 +13746,9 @@ them as failures. The failed logs are set aside as `stdout.hostfail_node3101.log
 again, and three new preemptable H200 workers are pending (31328889, 31328890, 31328891) with node3101 added to the
 H200 exclude list. If a third node fails the same way I will look for a pattern (driver, partition) before
 requeueing again. r155 (31230154) is still pending. GPUs: 4 of 6, all pending.
+
+## 2026-12-02 10:55 EST: full wake; all pending; pool flat at 77.4 %
+
+Nothing started or finished. r154's requeued workers (31328889/90/91) are at priority 31,886 (age 822, restarted
+at 08:08) and r155 (31230154) at 36,897; none has a planned start. GPUs: 4 of 6, all pending. Quota at 10:49: pool
+77.41 % (flat since 06:14), scratch file count 85.4 %. INBOX has nothing new.
