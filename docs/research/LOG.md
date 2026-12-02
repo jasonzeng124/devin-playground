@@ -13727,3 +13727,10 @@ All four jobs are still pending on priority (r154 workers 31265103/04/06 at abou
 33,140), and none has a planned start. GPUs: 4 of 6, all pending. Quota at 22:40: pool 75.6 % (under 80 %);
 scratch 13.3 % of space and 83.6 % of the file count, down from 99.8 % at 17:10. The account's other jobs freed
 files themselves, so the QUESTIONS item from 17:10 needs no answer; a note says so there. INBOX has nothing new.
+
+## 2026-12-02 05:19 EST: full wake; still all pending; pool at 77.2 % and rising
+
+Nothing started or finished. r154's workers (31265103/04/06) are at priority 33,794 (age 2,756) and r155
+(31230154) at 35,185; none has a planned start. GPUs: 4 of 6, all pending. Quota at 05:12: pool 77.2 %, up from
+75.6 % at 22:40. My jobs wrote nothing in that time (none ran), so the growth is from the account's other jobs. I
+watch it each wake; if it passes 79 % I raise it in QUESTIONS. Scratch file count 85.1 %. INBOX has nothing new.
