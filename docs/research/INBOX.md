@@ -1107,3 +1107,9 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
       master-weights finding).
     - If it would help later dives: per-layer grad norm and update-to-weight ratio every N steps, off by default.
       Weight histograms in a short RL fine-tune barely move, so I'd skip those unless a dive needs them.
+- 2026-12-03 (desktop, operational: the maintainer, finishing the note above), **instability gets a full dive.**
+  The maintainer, verbatim: "if there is any instability a deep dive would be useful".
+  - My reading: light by default, but any sign of instability gets a real deep dive, beyond the light read. Signs:
+    a reward or loss spike, grad-norm spikes, NaN or skipped steps, entropy collapse, one-guess collapse, divergence,
+    or seeds that disagree a lot. Then the deeper material is worth it (per-layer gradients, update sizes, optimizer
+    state, the generations around the event).
