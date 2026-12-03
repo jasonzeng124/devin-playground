@@ -1093,3 +1093,17 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     the moment: mid-run or at the end. On days with nothing training, do one dive a day on a run you select.
     "limit" I read as the 1/day limit. Everything else in the note above stands: Sonnet subagents, one file per
     dive, a short LOG entry, and verify surprising claims.
+- 2026-12-03 (desktop: my suggestions, not the maintainer's; he OK'd sending them), **deep dives: keep them light;
+  some optional ideas.** The maintainer: "you can give agent ideas, or agent can come up with its own ideas, i think
+  monitoring should be light for the most part".
+  - Light by default: a dive is a short read (about a page), not a report. Go deeper only where something looks off.
+  - Ideas, take or leave (your own are just as welcome):
+    - Compare, don't describe: put the run next to its parent or the current holder and explain the differences.
+      A single run in isolation rarely shows anything.
+    - Read about 20 real generations (early and late, right and wrong). One-guess collapse, length blow-up and
+      verifier gaming show there before they show in reward.
+    - A short fixed checklist so dives stay comparable: entropy falling ahead of reward, one-guess collapse, length
+      growth, clip-fraction saturation, grad-norm spikes, numerics (bf16 / optimizer-state effects like the fp32
+      master-weights finding).
+    - If it would help later dives: per-layer grad norm and update-to-weight ratio every N steps, off by default.
+      Weight histograms in a short RL fine-tune barely move, so I'd skip those unless a dive needs them.
