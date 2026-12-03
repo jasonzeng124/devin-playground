@@ -217,6 +217,11 @@ class GRPOConfig:
     resume_dir: str = ""
     resume_every_s: float = 0.0
     sample_every: int = 0  # write every kept group's rollouts to samples.jsonl every N steps (analysis only)
+    sample_limit: int = 0  # with sample_every: at most this many rollouts per sample step, evenly spaced (0 = all)
+    # analysis only: every N steps log the gradient norm (before clipping) of each layer group (embed, L0.., norm,
+    # lm_head) to train_log as "layer_grad_norm"; computed eagerly after the update's backward, outside any capture
+    layer_grad_every: int = 0
+    eval_answers: bool = False  # analysis only: each in-loop eval's answers (puzzle, completion, reward) to eval_answers.jsonl
     seed: int = 0
     device: str = "auto"
     dtype: str | None = None
@@ -1316,6 +1321,27 @@ class _UpdateCapture:
         torch._foreach_add_([b for b, _ in pairs], [g for _, g in pairs])
 
 
+def _layer_group(name: str) -> str:
+    """Layer group of a parameter name: "L<i>" for decoder layer i, else "embed", "lm_head", "norm" or the module path."""
+    found = re.search(r"\.(?:layers|h)\.(\d+)\.", name)  # Qwen/Llama "model.layers.<i>.", GPT-2 "transformer.h.<i>."
+    if found:
+        return f"L{found.group(1)}"
+    for key in ("embed", "lm_head"):
+        if key in name:
+            return key
+    module = name.rsplit(".", 1)[0]
+    return "norm" if module.endswith("norm") else module
+
+
+def _layer_grad_norms(model) -> dict[str, torch.Tensor]:
+    """Gradient norm per `_layer_group`, as 0-d float32 tensors (no sync)."""
+    groups: dict[str, list[torch.Tensor]] = {}
+    for name, param in model.named_parameters():
+        if param.grad is not None:
+            groups.setdefault(_layer_group(name), []).append(torch.linalg.vector_norm(param.grad, dtype=torch.float32))
+    return {key: torch.stack(norms).square().sum().sqrt() for key, norms in groups.items()}
+
+
 def _update(
     model,
     ref_model,
@@ -1334,6 +1360,7 @@ def _update(
     lm: _LMBatch | None = None,
     pg_skip: torch.Tensor | None = None,
     parts: dict | None = None,
+    layer_norms: dict | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
     """One optimizer step on this rank's rows; returns (loss, kl, entropy_sum, token_count) sums,
     with `sampler_lp` (the sampler's per-token log-probs, [rows, completion width]) the
@@ -1491,6 +1518,8 @@ def _update(
     if capture is not None:
         capture.check_bound()
     dist.all_reduce_grads_(model.parameters())
+    if layer_norms is not None:  # layer_grad_every: eager, after the all-reduce and before clipping
+        layer_norms.update(_layer_grad_norms(model))
     grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), config.grad_clip) if config.grad_clip > 0 else None
     _lap(parts, "clip", device)
     optimizer.step()
@@ -1565,6 +1594,7 @@ def grpo_step(
     replay: _Replay | None = None,
     lm: _LMBatch | None = None,
     encoded_ahead: tuple | None = None,
+    layer_grads: bool = False,
 ) -> dict:
     """One GRPO step on `puzzles` (this rank's shard of the global prompt batch). With `lm` the step also
     trains on those pretraining windows (`GRPOConfig.lm_rows`). With `replay` (self-imitation)
@@ -1628,9 +1658,10 @@ def grpo_step(
     _lap(parts, "replay_batch", device)  # inline replay: only the empty-buffer steps' time (the rest is in t_part_rb_*)
     pg_skip = answer_open_mask(tokenizer, generated, attention, prompt_width) if config.mask_answer_open else None
     _lap(parts, "answer_open", device)
+    layer_norms = {} if layer_grads else None
     loss, kl, entropy_total, token_count, mismatch, grad_norm = _update(
         model, ref_model, generated, attention, advantages, prompt_width, prefix_len, config, optimizer, device, dist, allowed, sampler_lp,
-        replayed, lm, pg_skip, parts,
+        replayed, lm, pg_skip, parts, layer_norms,
     )
     for puzzle, tokens, kept_allowed, kept_suffix in solved_samples:  # after the update: a step never replays its own samples
         replay.add(puzzle, tokens, kept_allowed, kept_suffix)
@@ -1676,6 +1707,8 @@ def grpo_step(
         info.update(parts)
     if grad_norm is not None:
         info["grad_norm"] = grad_norm.item()  # before clipping; the same on every rank (grads are all-reduced)
+    if layer_norms:
+        info["layer_grad_norm"] = dict(zip(layer_norms, torch.stack(list(layer_norms.values())).tolist()))
     if mismatch is not None:
         info.update(_mismatch_stats(mismatch, dist, config.tis_cap))
     if lm is not None:
@@ -1697,8 +1730,10 @@ def _evaluate(
     device: torch.device,
     caches: StaticCachePool | None = None,
     dist: Dist = SINGLE,
+    answers: bool = False,
 ) -> dict:
-    """Greedy pass rate on `puzzles`; under data parallelism each rank decodes its shard and all ranks get the full result."""
+    """Greedy pass rate on `puzzles`; under data parallelism each rank decodes its shard and all ranks get the full result.
+    With `answers` the result also has "answers": per puzzle its dict, completions and rewards."""
     local = dist.shard(puzzles)
     local_completions = []
     limit = config.eval_max_new_tokens or config.max_new_tokens
@@ -1748,6 +1783,9 @@ def _evaluate(
         }
         for puzzle, completion in list(zip(puzzles, all_completions))[:2]
     ]
+    if answers:
+        result["answers"] = [{"puzzle": puzzle.to_dict(), "completions": texts, "rewards": [verify(t, puzzle).reward for t in texts]}
+                             for puzzle, texts in zip(puzzles, samples)]
     return result
 
 
@@ -1871,7 +1909,7 @@ def process_credit(text: str, puzzle) -> float:
     return min(1.0, legal / max(1, len(puzzle.numbers) - 1))
 
 
-_RESUME_LOGS = ("train_log.jsonl", "eval_log.jsonl", "samples.jsonl")
+_RESUME_LOGS = ("train_log.jsonl", "eval_log.jsonl", "samples.jsonl", "eval_answers.jsonl")
 
 
 def _load_eval_set(config: GRPOConfig):
@@ -2115,6 +2153,8 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
             print(f"resumed from {state_path} at step {resumed['step']}", flush=True)
     eval_puzzles = _load_eval_set(config)
     log_mode = "a" if resumed else "w"
+    if not resumed and dist.is_main:  # eval_answers appends per eval: no lines from an earlier run in this out_dir
+        (out_dir / "eval_answers.jsonl").unlink(missing_ok=True)
     train_log = (out_dir / "train_log.jsonl").open(log_mode, encoding="utf-8") if dist.is_main else None
     eval_log = (out_dir / "eval_log.jsonl").open(log_mode, encoding="utf-8") if dist.is_main else None
     if config.rollout_backend == "native":  # after the model (and any resume), whose weights it copies
@@ -2173,7 +2213,7 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
                 step_config = replace(step_config, entropy_coef=0.0)
             lm = None if lm_data is None else _lm_batch(lm_data, config, step, model.get_input_embeddings().num_embeddings, device)
             info = grpo_step(model, ref_model, tokenizer, dist.shard(puzzles), step_config, optimizer, device, caches, dist, replay, lm,
-                             encoded_ahead)
+                             encoded_ahead, *([True] if config.layer_grad_every and step % config.layer_grad_every == 0 else []))
             last_entropy = info["entropy"]
             if config.entropy_coef > 0:
                 info["entropy_coef"] = step_config.entropy_coef
@@ -2191,8 +2231,11 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
             if config.time_update_parts:  # the loop's own part times and the update's token count, for its MFU
                 info.update(loop_parts, t_part_step=step_elapsed, update_tokens=tokens)
             if config.sample_every and step % config.sample_every == 0 and dist.is_main:
+                rows = list(zip(info["completions"], info["rewards"], info["puzzles"]))
+                if 0 < config.sample_limit < len(rows):
+                    rows = [rows[i * len(rows) // config.sample_limit] for i in range(config.sample_limit)]
                 with (out_dir / "samples.jsonl").open("a", encoding="utf-8") as f:
-                    for text, r, puzzle in zip(info["completions"], info["rewards"], info["puzzles"]):
+                    for text, r, puzzle in rows:
                         f.write(json.dumps({"step": step, "numbers": list(puzzle.numbers), "target": puzzle.target,
                                             "reward": r, "completion": text}) + "\n")
             info = {key: value for key, value in info.items() if key not in {"completions", "rewards", "puzzles"}}
@@ -2220,7 +2263,11 @@ def run(config: GRPOConfig, dist: Dist = SINGLE) -> dict:
                 tokenizer.save_pretrained(checkpoint)
             if (step >= config.eval_start_step and step % config.eval_every == 0) or step == config.max_steps or out_of_time:
                 eval_start = time.perf_counter()
-                result = _evaluate(model, tokenizer, eval_puzzles, config, device, caches, dist)
+                result = _evaluate(model, tokenizer, eval_puzzles, config, device, caches, dist, answers=config.eval_answers)
+                answers = result.pop("answers", None)
+                if answers is not None and dist.is_main:
+                    with (out_dir / "eval_answers.jsonl").open("a", encoding="utf-8") as f:
+                        f.writelines(json.dumps({"step": step, **row}) + "\n" for row in answers)
                 if config.keep_best_dev:  # the eval and the copy stay on the clock (RULES v3.4)
                     if kept is None or result["pass_rate"] >= kept["pass_rate"]:
                         kept = {"step": step, "pass_rate": result["pass_rate"], "state": _cpu_weights(model, kept and kept["state"])}

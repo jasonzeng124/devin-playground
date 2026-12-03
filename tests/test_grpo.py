@@ -1817,3 +1817,59 @@ def test_run_prefetch_puzzle_draw_gives_the_same_steps_and_resumes(monkeypatch, 
     off, on = puzzles_by_step(False), puzzles_by_step(True)
     assert len(off) == 6  # steps 1-3 (3 interrupted), then 3-5 after the resume
     assert on == off
+
+
+def test_layer_group_names():
+    assert grpo._layer_group("model.layers.12.self_attn.q_proj.weight") == "L12"
+    assert grpo._layer_group("model.embed_tokens.weight") == "embed"
+    assert grpo._layer_group("lm_head.weight") == "lm_head"
+    assert grpo._layer_group("model.norm.weight") == "norm"
+    assert grpo._layer_group("transformer.h.0.attn.c_attn.weight") == "L0"
+
+
+def test_layer_grad_norms_add_up_to_the_global_norm():
+    torch.manual_seed(3)
+    model = _tiny_model()
+    tokenizer = TinyTokenizer()
+    config = GRPOConfig(group_size=4, prompts_per_step=2, max_new_tokens=4, kl_coef=0.0, grad_clip=1e9)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    puzzles = [Puzzle((1, 2), 3), Puzzle((10, 20, 30), 60)]
+    for _ in range(4):  # until some group has reward variance (a step with none has no gradient)
+        result = grpo_step(model, None, tokenizer, puzzles, config, optimizer, torch.device("cpu"), layer_grads=True)
+        if result["grad_norm"] > 0:
+            break
+    norms = result["layer_grad_norm"]
+    assert "L0" in norms
+    assert math.isclose(math.sqrt(sum(v * v for v in norms.values())), result["grad_norm"], rel_tol=1e-4)
+    plain = grpo_step(model, None, tokenizer, puzzles, config, optimizer, torch.device("cpu"))
+    assert "layer_grad_norm" not in plain
+
+
+def test_run_writes_capped_samples_layer_norms_and_eval_answers(monkeypatch, tmp_path):
+    _patch_tiny_training(monkeypatch, tmp_path)
+    out = tmp_path / "logging"
+    config = GRPOConfig(
+        model="tiny",
+        group_size=2,
+        prompts_per_step=2,
+        max_new_tokens=4,
+        max_steps=2,
+        eval_every=1,
+        eval_limit=1,
+        kl_coef=0.0,
+        no_save=True,
+        sample_every=1,
+        sample_limit=3,
+        layer_grad_every=2,
+        eval_answers=True,
+        out_dir=str(out),
+    )
+    run(config)
+    samples = [json.loads(line) for line in (out / "samples.jsonl").read_text().splitlines()]
+    assert [row["step"] for row in samples] == [1, 1, 1, 2, 2, 2]
+    train = [json.loads(line) for line in (out / "train_log.jsonl").read_text().splitlines()]
+    assert ["layer_grad_norm" in row for row in train] == [False, True]
+    answers = [json.loads(line) for line in (out / "eval_answers.jsonl").read_text().splitlines()]
+    assert [row["step"] for row in answers] == [1, 2]
+    assert set(answers[0]) == {"step", "puzzle", "completions", "rewards"}
+    assert all("answers" not in json.loads(line) for line in (out / "eval_log.jsonl").read_text().splitlines())
