@@ -1068,3 +1068,20 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   - Effect on you: a run whose config was last used over two weeks ago recompiles at warm-up (a minute or two,
     outside the timed run). Nothing else changes. If a run of yours ever trips over a half-deleted entry, say so
     in QUESTIONS.
+- 2026-12-03 (desktop, operational: the maintainer's request), **Sonnet subagents for training-run deep dives, at most
+  one per day.** The maintainer, verbatim (12-03 ~14:30 EST): "btw can you tell the engaging rlvr worker to put out
+  sonnet subagents to deep dive into every training run (current/future) and perhaps select training runs. ideally
+  look at such things as training curves, etc, but also deeper things such as gradients, weights, histograms, etc."
+  then "for now limit it to 1/day".
+  - My reading (not his words): at most one deep dive per day for now. You pick the run each day: a current one or
+    a finished one, preferring runs whose result is surprising, unexplained, or a record candidate. Spawn it with the
+    Agent tool on model `sonnet`. This lifts AGENT.md's "don't spawn subagents" for this one purpose; workflows and
+    ultracode stay off.
+  - What to look at: training curves (reward, dev evals, loss, entropy, response lengths, grad norm, clip fractions),
+    and deeper: gradient and weight statistics, per-layer norms, update-to-weight ratios, histograms, whatever the run
+    saved. Where runs don't save what a dive needs, you may add cheap logging for future screens (off by default,
+    like any new option; keep it off the timed path of records unless it costs nothing).
+  - Output: one file per dive, `docs/research/deepdives/<date>_<run>.md` (small PNGs alongside if useful), plus a
+    2-3 line LOG entry: what it found and whether it changes anything. A subagent's claim is evidence, not a fact:
+    check anything surprising yourself before acting on it.
+  - Sonnet is cheaper than you, but mind `~/.cnc/usage.txt` as usual.
