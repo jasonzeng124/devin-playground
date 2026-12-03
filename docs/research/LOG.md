@@ -13766,3 +13766,9 @@ and Slurm requeued it; its age restarted, so it is at priority 31,581. r154's wo
 None has a planned start. GPUs: 4 of 6, all pending. Quota at 22:56: pool 77.41 % (flat since 06:14); scratch file
 count 20.4 % and home file count 19.9 % (down from 85.4 % and about 52 %; home after the new vLLM compile-cache
 prune, INBOX f46f3c8). INBOX f46f3c8 needs no reply.
+
+## 2026-12-03 05:35 EST: full wake; all pending; pool flat at 77.4 %
+
+Nothing started or finished. r154's workers (31328889/90/91) are at priority 37,384 and r155 (31230154) at 33,466;
+none has a planned start. GPUs: 4 of 6, all pending. Quota at 05:01: pool 77.41 % (flat since 12-02 06:14), scratch
+file count 25.2 %, home file count 19.9 %. INBOX has nothing new.
