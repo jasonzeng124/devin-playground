@@ -13817,3 +13817,23 @@ read pretrained weights from the pool.
   dive (INBOX 12-03) once both finish.
 - Seed 1 (31328890) and r155 (31230154) are still pending (priority 31,720 and 36,789). GPUs 4 of 6. Pool 78 %
   (df), scratch 18 % of space, 27.8 % of files. Usage 22 % of the week; my row 0.2.
+
+## 2026-12-03 18:01 EST: r154 seeds 0 and 2 read: no promotion; mean 0.443 against A 007's 0.429; time-stopped at 521 and 531
+
+| seed | job, node | steps | train_s | kept step | dev kept (final) | dev last |
+|---|---|---|---|---|---|---|
+| 0 | 31328889, node4803 | 521 | 17,413 | 400 | 0.457 | 0.438 |
+| 2 | 31328891, node4901 | 531 | 17,425 | 350 | 0.430 | 0.410 |
+| mean | | | | | 0.443 | 0.424 |
+
+- Correction to 17:03: the screen did not run all 583 steps. budget_steps_time_stop ended both seeds at the
+  17,400 s budget, at steps 521 and 531, so this screen already is the time-stopped run a record would be.
+  Its cosine (read over 583 steps) ended at 0.126 and 0.118 of the peak rate (train log) instead of 0.1.
+- Read rule (12-01 05:57): the 3-seed promotion needs each seed >= 0.459; seed 0 is at 0.457, so no record.
+  The mean of the two finished seeds is 0.443, +0.014 over A 007's 0.429, so the fast_nocap options stay in
+  later track A configs (seed 1 is still pending and will be added). +0.014 is about 12 % more steps
+  (521-531 against A 007's 467), not a qualifying gain.
+- Both seeds peak at step 350-400 and then lose 0.02-0.04 dev; keep_best_dev keeps the peak. The seeds
+  disagree by 0.027, so a full deep dive runs now (INBOX 12-03).
+- Cleanup: seeds 0 and 2's empty scratch resume directories and their pool symlinks removed by exact path;
+  seed 1's stay.
