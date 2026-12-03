@@ -13837,3 +13837,21 @@ read pretrained weights from the pool.
   disagree by 0.027, so a full deep dive runs now (INBOX 12-03).
 - Cleanup: seeds 0 and 2's empty scratch resume directories and their pool symlinks removed by exact path;
   seed 1's stay.
+
+## 2026-12-03 18:05 EST: r154 deep dive (seeds 0 and 2); r156 queued (A 007 fast at 128 prompts per step)
+
+- Deep dive `docs/research/deepdives/2026-12-03_r154.md` (Sonnet, full: the seeds disagree). It finds no
+  instability in either seed: no NaN or skipped steps, grad norm at most 0.43, entropy flat at 0.10-0.11 from
+  step 350. Seed 2's late drop is one low eval (0.390 at step 450; n = 600, 95 % CI about +/-0.04), and A 007's
+  five seeds are also flat or noisy after step 350, so the steps past about 400 bought nothing clear. The two
+  seeds differ from about step 100 on in their train malformed rate (steps 251-531: 0.49-0.51 for seed 0,
+  0.26-0.27 for seed 2; I checked it in the train logs). Across the seven A 007 and r154 seeds that rate tracks
+  kept dev with correlation 0.6 (my computation; n = 7, suggestive only). The read is unchanged.
+- r156 (`calibration/research_r156/a007_fast_p128_s437`, seeds 0-2, `queue/screens_a156`): r154's config at 128
+  prompts per step with the cosine read over 437 steps (the same prompt count as 583 x 96). It spends the time
+  the speed options saved on a larger batch instead of more steps. From r154's late step (sample 21.5-23.5 s,
+  update 11.8-12.3 s) I expect about 43 s a step and a time stop near step 400. The analysis logging is on.
+  Read rule: the 3-seed promotion rule against A 007 (each seed >= 0.459, none collapsed) starts a record. A
+  mean above r154's starts seeds 3-4. A mean below r154's sends the free slots back to 96 prompts. The risk is
+  memory: r154 peaked at 127 GB. Workers 31527761-63 (preemptable H200, CKPT_DIR on scratch). GPUs: 5 of 6,
+  all pending.
