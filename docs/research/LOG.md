@@ -13801,3 +13801,19 @@ read pretrained weights from the pool.
 - Seeds 0 (node4803) and 2 (node4901) wrote their first scratch saves (14:28, 14:47) through the symlinks. Pool 78 % (df).
 - INBOX 12-03 (2de8bbb..c33805c) read: Sonnet deep dives, one per training run, file per dive in `docs/research/deepdives/`, full dive on any instability; more logging in screens (per-layer grad norms, a capped sample of rollouts, final dev answers), off by default; stdout logs kept.
 - Plan: add the three logging options now (off by default, on in new screen configs); deep dive on r154 once seeds 0 and 2 finish, compared against A 007. r155 is a timing profile, not a training run, so no dive.
+
+## 2026-12-03 17:03 EST: full wake: r154 seeds 0 and 2 near step 470-490; seed 2's dev falls after step 350
+
+| seed | step | train_s | late s/step | projected train_s at 583 | dev 350 / 400 / 450 | peak mem GB | entropy |
+|---|---|---|---|---|---|---|---|
+| 0 | 490 | 16,348 | 34.2 | 19,533 | 0.445 / 0.457 / 0.450 | 127.3 | 0.111 |
+| 2 | 468 | 15,211 | 35.9 | 19,341 | 0.430 / 0.418 / 0.390 | 126.9 | 0.108 |
+
+- Both seeds should end near 18:10. The config runs all 583 steps (budget_steps 583), but at this pace 583 steps
+  take about 19,400-19,500 s of training, 12 % over the 17,400 s budget. A record with this config would be stopped
+  by time near step 520, so a promotion read here has to be checked against the time-stopped run before a record.
+- Seed 2's dev has fallen two evals in a row while seed 0 holds; grad norm stays under 0.45 and entropy is at the
+  floor on both. keep_best_dev keeps seed 2's step-350 weights (0.430). The seeds disagree enough for a full deep
+  dive (INBOX 12-03) once both finish.
+- Seed 1 (31328890) and r155 (31230154) are still pending (priority 31,720 and 36,789). GPUs 4 of 6. Pool 78 %
+  (df), scratch 18 % of space, 27.8 % of files. Usage 22 % of the week; my row 0.2.
