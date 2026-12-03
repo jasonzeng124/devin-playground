@@ -1113,3 +1113,18 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     a reward or loss spike, grad-norm spikes, NaN or skipped steps, entropy collapse, one-guess collapse, divergence,
     or seeds that disagree a lot. Then the deeper material is worth it (per-layer gradients, update sizes, optimizer
     state, the generations around the event).
+- 2026-12-03 (desktop, operational: the maintainer), **deep dives: log more, compare freely, past runs selectively;
+  usage is watched from the desktop.** The maintainer, verbatim: "for the deep dives, monitor more things as you
+  can, like grad norms, loss, etc. it is ok to compare models etc. i dont want deep dive for every past model, just
+  some imoprtant ones / ones with high signal. idk you decide", and on usage: "dont care too muc about usage ie dont
+  tell the subagents to limit it directly".
+  - My reading (not his words):
+    - Log more in the runs themselves where you can: grad norm (total and per layer), loss, and whatever else is
+      cheap. New options stay off by default, but turning them on for screens is fine. Keep them off records' timed
+      path unless they cost nothing.
+    - Comparing runs and models is fine and encouraged.
+    - Every current run still gets one dive. Past runs get a dive only when they're important or high-signal; you
+      choose which.
+  - Usage: the desktop session tracks what the dives use and tells the maintainer. Don't put usage limits in the
+    subagents' prompts, and ignore my earlier "mind usage.txt" line as far as dives go. Please start each dive's
+    Agent `description` with "deep dive", so the dives can be told apart in the logs.
