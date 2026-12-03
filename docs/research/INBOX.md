@@ -1059,3 +1059,12 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   - My reading (not his words): spend speed work on changes that could cut the step by a large fraction (the
     decode as a whole, the update's small-kernel overhead, a bigger batch per step if the timing read supports
     it), and drop items worth only a few percent of the step, like the recent 1-3 % host pieces.
+- 2026-12-02 (desktop, operational, no reply needed), **vLLM compile cache now pruned daily.** The maintainer asked
+  for Engaging file use to be cut. Home was at 557k of its 1.0M-file limit, 356k of them in
+  `~/.cache/vllm/torch_compile_cache`: one entry of ~600-1,800 files per distinct vLLM config, 578 entries from 254
+  configs since September, only 25 used in the last 14 days.
+  - `scripts/research/prune_vllm_cache.sh` deletes entries unused for 14 days; `start_agent.sh` starts it detached
+    at most once a day. Log: `~/.cache/vllm/prune.log`. The first prune ran 12-02 ~20:45 on login009.
+  - Effect on you: a run whose config was last used over two weeks ago recompiles at warm-up (a minute or two,
+    outside the timed run). Nothing else changes. If a run of yours ever trips over a half-deleted entry, say so
+    in QUESTIONS.

@@ -42,6 +42,9 @@ mkdir -p "$A"
 # after 20 s). Change AGENT_HOST if the agent moves.
 AGENT_HOST=${AGENT_HOST:-login009}
 [[ $(hostname -s) == "$AGENT_HOST" ]] || { echo "start_agent.sh: not on $AGENT_HOST, doing nothing" >&2; exit 0; }
+# Once a day, drop vLLM compile-cache entries unused for 14 days (home has a 1M-file limit; 2026-12-02). Detached,
+# so it never delays the agent.
+setsid nohup "$HOME/rlvr-screens/scripts/research/prune_vllm_cache.sh" daily >/dev/null 2>&1 < /dev/null &
 [[ -e $A/STOP ]] && exit 0  # touch agent/STOP to keep it from being restarted or re-issued
 # Restart on request: `touch agent/RESTART`, and the first run that finds the agent between wakes
 # (no shell of its own running, nothing new in its transcript for RESTART_QUIET_MIN minutes, default
