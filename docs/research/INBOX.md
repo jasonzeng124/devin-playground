@@ -1133,3 +1133,9 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   norm), but the generations themselves aren't saved, so a dive can't read any for past runs. For screens, please
   also keep a small sample of rollouts, e.g. ~16 every N steps plus the final dev eval's answers (prompt, response,
   reward), in the run dir, off by default like other new options. Per-layer grad norms as in the note above.
+- 2026-12-03 (desktop, operational), **console logs are worth keeping; per-layer grad norms stay in.** The
+  maintainer: "i think console update are useful, per layer grad idk uptu".
+  - Console logs: keep every run's `stdout.log`, don't prune them, and let dives read them. They stay gitignored
+    (807 files, 192 MB: too much for the public repo), but the desktop now mirrors them daily (rsync, 04:23 EST).
+  - Per-layer grad norms: my call is yes, as in the note above. Group them per layer, not per tensor, log every N
+    steps, keep them off by default, and turn them on for screens.
