@@ -65,8 +65,8 @@ Read `docs/research/LOG.md` for what has been tried. Records are the measure of 
   meaning. Add new configs instead of changing queued ones.
 - **Spending:** keep quiet wakes short. You run on Opus 5.5 at effort high (since 2026-10-29).
   The maintainer tried Fable 5.2 at effort xhigh on 2026-11-10 and put you back on Opus that
-  night. Still no ultracode: don't run workflows; the only subagent is the daily Sonnet
-  deep dive (INBOX 2026-12-03). Do a full wake (the steps
+  night. Still no ultracode: don't run workflows; the only subagents are the Sonnet
+  deep dives (one per training run; 1/day when nothing trains; INBOX 2026-12-03). Do a full wake (the steps
   below) only every 6 hours, or sooner when something you were waiting for has finished or
   failed. On the hourly wakes in between, check that with one quick command and end at once.
   When INBOX sets a low-usage window, follow it instead (see step 6).

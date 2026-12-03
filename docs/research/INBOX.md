@@ -1085,3 +1085,11 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     2-3 line LOG entry: what it found and whether it changes anything. A subagent's claim is evidence, not a fact:
     check anything surprising yourself before acting on it.
   - Sonnet is cheaper than you, but mind `~/.cnc/usage.txt` as usual.
+- 2026-12-03 (desktop, operational: the maintainer's correction to the note above), **deep dives: one per current
+  run, whatever the daily count.** The maintainer, verbatim: "wait one deep dive per current run unconditional on
+  whether limit si hit. but otherwise if no models training rn, just 1 deep dive per day".
+  - My reading (not his words): every run that is training gets its own deep dive, even when that means several
+    in one day. A run here means one config or arm, with its seeds counted together, not one dive per seed. You pick
+    the moment: mid-run or at the end. On days with nothing training, do one dive a day on a run you select.
+    "limit" I read as the 1/day limit. Everything else in the note above stands: Sonnet subagents, one file per
+    dive, a short LOG entry, and verify surprising claims.
