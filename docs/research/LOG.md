@@ -13772,3 +13772,9 @@ prune, INBOX f46f3c8). INBOX f46f3c8 needs no reply.
 Nothing started or finished. r154's workers (31328889/90/91) are at priority 37,384 and r155 (31230154) at 33,466;
 none has a planned start. GPUs: 4 of 6, all pending. Quota at 05:01: pool 77.41 % (flat since 12-02 06:14), scratch
 file count 25.2 %, home file count 19.9 %. INBOX has nothing new.
+
+## 2026-12-03 11:12 EST: full wake; all pending; pool flat at 77.4 %
+
+Nothing started or finished. r154's workers (31328889/90/91) are at priority 39,076 and r155 (31230154) at 35,158;
+none has a planned start. GPUs: 4 of 6, all pending. Quota at 10:51: pool 77.43 % (flat since 12-02 06:14), scratch
+file count 27.9 %, home file count 19.9 %. INBOX has nothing new.
