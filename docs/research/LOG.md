@@ -13758,3 +13758,11 @@ at 08:08) and r155 (31230154) at 36,897; none has a planned start. GPUs: 4 of 6,
 Nothing started or finished. r154's workers (31328889/90/91) are at priority 33,838 and r155 (31230154) at 38,850;
 none has a planned start. GPUs: 4 of 6, all pending. Quota at 17:21: pool 77.41 % (flat since 06:14), scratch file
 count 85.4 %. INBOX has nothing new.
+
+## 2026-12-02 23:03 EST: full wake; all pending; r155 preempted after 42 s and requeued
+
+Nothing finished. r155 (31230154) started on node5501-c1 at 21:15, was preempted at 21:16 before writing any output,
+and Slurm requeued it; its age restarted, so it is at priority 31,581. r154's workers (31328889/90/91) are at 35,499.
+None has a planned start. GPUs: 4 of 6, all pending. Quota at 22:56: pool 77.41 % (flat since 06:14); scratch file
+count 20.4 % and home file count 19.9 % (down from 85.4 % and about 52 %; home after the new vLLM compile-cache
+prune, INBOX f46f3c8). INBOX f46f3c8 needs no reply.
