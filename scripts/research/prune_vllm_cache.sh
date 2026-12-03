@@ -16,7 +16,7 @@ touch "$V/.last_prune"
 now=$(date +%s); n=0; f=0
 for e in "$C"/[0-9a-f]* "$C"/torch_aot_compile/*; do
   [[ -d $e ]] || continue
-  last=$(find "$e" -printf '%T@\n%A@\n' 2>/dev/null | sort -n | tail -1); last=${last%.*}
+  last=$(find "$e" -type f -printf '%T@\n%A@\n' 2>/dev/null | sort -n | tail -1); last=${last%.*}  # files only: listing a folder refreshes its atime
   [[ -n $last ]] || continue
   if (( now - last > DAYS * 86400 )); then
     k=$(find "$e" -type f | wc -l); rm -rf -- "$e"; n=$((n + 1)); f=$((f + k))
