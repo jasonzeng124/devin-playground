@@ -13778,3 +13778,19 @@ file count 25.2 %, home file count 19.9 %. INBOX has nothing new.
 Nothing started or finished. r154's workers (31328889/90/91) are at priority 39,076 and r155 (31230154) at 35,158;
 none has a planned start. GPUs: 4 of 6, all pending. Quota at 10:51: pool 77.43 % (flat since 12-02 06:14), scratch
 file count 27.9 %, home file count 19.9 %. INBOX has nothing new.
+
+## 2026-12-03 14:02 EST: r154 running; its resume state took the pool to 85 %, moved to scratch
+
+r154's three preemptable H200 workers started at 12:24 (31328889, node4803), 12:34 (31328890, node4601) and 12:44
+(31328891, node4901); all three are training, with no host failure this time. r155 (31230154) is still pending.
+
+On mit_preemptable, `scripts/slurm/screen_seed.sh` saves each seed's resume state hourly to
+`$CKPT_DIR/<dir>/resume/<seed>/`, and `CKPT_DIR` defaults to the pool. For A 007's fp32 setup that state is 28.8 GB
+per seed, so the three first saves (13:27, 13:37, 13:46) took the pool from 77.4 % to 85.3 % (quota file at 13:51),
+over the 80 % rule. At 14:02 I renamed the three resume directories, put symlinks to
+`~/orcd/scratch/rlvr-ckpts/<same path>` in their place and deleted the three pool copies by exact path; the pool is
+back to 78 % (`df`, 14:03). The next hourly save writes to scratch. Until then a preempted seed would start over,
+losing at most about an hour. The script's cleanup removes the files through the symlink when a seed finishes; I will
+remove the empty directories and links afterwards. Preemptable screen workers from now on get
+`CKPT_DIR=/home/zjason/orcd/scratch/rlvr-ckpts` in `--export` (as the 11-20 pool-full workaround did), unless they
+read pretrained weights from the pool.
