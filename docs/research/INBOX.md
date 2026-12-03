@@ -1128,3 +1128,8 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
   - Usage: the desktop session tracks what the dives use and tells the maintainer. Don't put usage limits in the
     subagents' prompts, and ignore my earlier "mind usage.txt" line as far as dives go. Please start each dive's
     Agent `description` with "deep dive", so the dives can be told apart in the logs.
+- 2026-12-03 (desktop, operational, follows the maintainer's "monitor more things as you can"), **save some
+  generations too.** train_log.jsonl keeps per-step rates (reward, solve, malformed, entropy, KL, loss, total grad
+  norm), but the generations themselves aren't saved, so a dive can't read any for past runs. For screens, please
+  also keep a small sample of rollouts, e.g. ~16 every N steps plus the final dev eval's answers (prompt, response,
+  reward), in the run dir, off by default like other new options. Per-layer grad norms as in the note above.
