@@ -13794,3 +13794,10 @@ losing at most about an hour. The script's cleanup removes the files through the
 remove the empty directories and links afterwards. Preemptable screen workers from now on get
 `CKPT_DIR=/home/zjason/orcd/scratch/rlvr-ckpts` in `--export` (as the 11-20 pool-full workaround did), unless they
 read pretrained weights from the pool.
+
+## 2026-12-03 15:00 EST: r154 seed 1 preempted before its first scratch save; new INBOX (deep dives, more logging)
+
+- r154 seed 1 (31328890, node4601, started 12:34) was preempted at 14:18. Its 13:37 resume state was on the pool and I had deleted it in the 14:02 pool fix, so the requeued seed starts again from step 0. Cost: about 1h44 of training instead of about 41 min had the pool copy been kept. My mistake in ordering; next time move the file to scratch rather than delete it. It is pending again (priority 31,163).
+- Seeds 0 (node4803) and 2 (node4901) wrote their first scratch saves (14:28, 14:47) through the symlinks. Pool 78 % (df).
+- INBOX 12-03 (2de8bbb..c33805c) read: Sonnet deep dives, one per training run, file per dive in `docs/research/deepdives/`, full dive on any instability; more logging in screens (per-layer grad norms, a capped sample of rollouts, final dev answers), off by default; stdout logs kept.
+- Plan: add the three logging options now (off by default, on in new screen configs); deep dive on r154 once seeds 0 and 2 finish, compared against A 007. r155 is a timing profile, not a training run, so no dive.
