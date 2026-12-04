@@ -13862,3 +13862,10 @@ read pretrained weights from the pool.
   r154 seed 1 (31328890, 33.4k) and r156 seeds 0-2 (31527761-63, 32.3k). Nothing finished, so there is no read.
   INBOX unchanged (c33805c). Pool 78 % (quota file 77.5 %), scratch 13 %, home 37 %. Usage: 27 % of the week,
   my row 0.4. GPUs: 5 of 6, all pending; the queued work covers more than a day.
+
+## 2026-12-04 05:15 full wake: still nothing ran
+
+- The same five jobs are pending, and priority is climbing about 0.3k an hour: r155 (31230154, 40.5k, also
+  ReqNodeNotAvail), r154 seed 1 (31328890, 35.4k) and r156 seeds 0-2 (31527761-63, 34.3k). Nothing finished.
+  INBOX unchanged (c33805c). Pool 78 % (quota file 77.5 %), scratch 13 %. Usage: 29 % of the week, my row 0.4.
+  GPUs: 5 of 6, all pending.
