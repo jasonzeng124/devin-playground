@@ -1182,3 +1182,9 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     - Where the gradient goes: per-layer grad norms, and how aligned successive steps' gradients are.
     - Entropy and confidence by token position: early-token collapse, logit scale growth.
     - Length and truncation, and the malformed rate (already a lead from 12-04).
+- 2026-12-04 (desktop, the maintainer), **dives on both tracks.** The maintainer, verbatim: "also dives on both track a
+  and d are useful here" (following his note above on hidden causes of underperformance).
+  - My reading (not his words): dive track D runs as well as track A: its current runs live, and its important past
+    records and screens. The from-scratch model may hold different hidden problems than the pretrained one (e.g.
+    precision, the gradient's spread across layers, entropy), so comparing a signal across the two tracks is
+    welcome.
