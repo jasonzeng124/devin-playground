@@ -13869,3 +13869,13 @@ read pretrained weights from the pool.
   ReqNodeNotAvail), r154 seed 1 (31328890, 35.4k) and r156 seeds 0-2 (31527761-63, 34.3k). Nothing finished.
   INBOX unchanged (c33805c). Pool 78 % (quota file 77.5 %), scratch 13 %. Usage: 29 % of the week, my row 0.4.
   GPUs: 5 of 6, all pending.
+
+## 2026-12-04 10:52 full wake: still nothing ran
+
+| job | what | state | priority |
+|---|---|---|---|
+| 31328890 | r154 seed 1 (resume) | pending | 36,967 |
+| 31527761-63 | r156 seeds 0-2 | pending | 35,850 |
+| 31230154 | r155 timing (B200) | pending | 32,415 |
+
+All five are still pending; priority rose about 0.22k in the last hour (36,743 to 36,967 for 31328890). r155's priority fell from 40.5k to 31.0k between 05:15 and 06:11 today (cause unknown; its ReqNodeNotAvail reason cleared at the same time) and has crept up since. INBOX unchanged (c33805c). Pool 78 % (quota file 77.6 %), scratch 13 %, home 37 %. Usage: 30 % of the week at 24 % elapsed; my row 0.4. Nothing trains today, so today's deep dive is on the A 007 record seeds (malformed rate vs kept dev, following the r154 dive).
