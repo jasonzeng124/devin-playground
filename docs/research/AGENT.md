@@ -66,9 +66,10 @@ Read `docs/research/LOG.md` for what has been tried. Records are the measure of 
 - **Spending:** keep quiet wakes short. You run on Opus 5.5 at effort high (since 2026-10-29).
   The maintainer tried Fable 5.2 at effort xhigh on 2026-11-10 and put you back on Opus that
   night. Still no ultracode: don't run workflows; the only subagents are the Sonnet
-  deep dives (one per training run; 1/day when nothing trains; INBOX 2026-12-03). Do a full wake (the steps
+  deep dives (one per training run, live while it trains; 1/day when nothing trains; INBOX 2026-12-03/04). Do a full wake (the steps
   below) only every 6 hours, or sooner when something you were waiting for has finished or
-  failed. On the hourly wakes in between, check that with one quick command and end at once.
+  failed. On the hourly wakes in between, check that with one quick command and end at once,
+  except for the live dive check while a run trains (INBOX 2026-12-04).
   When INBOX sets a low-usage window, follow it instead (see step 6).
   `~/.cnc/usage.txt` (rewritten every 15 min from the desktop) shows the weekly Claude limit that every
   agent shares, its pace, and each agent's share, you included. It only informs: nothing is capped, and

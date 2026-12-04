@@ -1139,3 +1139,16 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     (807 files, 192 MB: too much for the public repo), but the desktop now mirrors them daily (rsync, 04:23 EST).
   - Per-layer grad norms: my call is yes, as in the note above. Group them per layer, not per tensor, log every N
     steps, keep them off by default, and turn them on for screens.
+- 2026-12-04 (desktop, the maintainer), **dives on current runs happen live, while the run trains.** The maintainer,
+  verbatim: "wait also the dives for current runs should happen while the run is happening, like live monitoring".
+  - My reading (not his words):
+    - A current run's dive starts once it has its first dev eval, not after it ends. It then follows the run
+      until it finishes: the dive file gets a short dated section at each check, and the final read at the end.
+      One dive per run covers all its seeds.
+    - Check on the hourly wakes while a run trains (an exception to "one quick command and end at once"). Feed
+      the dive the new data since the last check: train_log.jsonl, the evals, stdout.log, and per-layer grads and
+      samples when they are on. Continue the same subagent with SendMessage when you can; when you can't (a new
+      session), start a new one that reads the dive file so far.
+    - Light by default: has anything changed or started to go wrong. Any sign of instability gets the full deep
+      dive at once, while it can still be acted on (stop, fix, or just record it).
+    - Dives of past runs, and the 1/day dive when nothing trains, stay as before.
