@@ -1205,3 +1205,12 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
       sampler and trainer in fp32 (as close as the code allows), the config otherwise unchanged, slower is fine.
       It answers whether numerics cost score at all. If fp32 clearly helps, then look for the cheapest precision
       change that keeps the gain (for example fp32 logits or lm_head only, or fp16 instead of bf16).
+- 2026-12-04 (desktop, the maintainer), **untimed diagnostic runs log everything.** The maintainer, verbatim: "if you do
+  a untimed diagnostic run, you might as well log literally everything you can".
+  - My reading (not his words): in any untimed diagnostic run (the mismatch re-measure, an fp32 practice run, and
+    any like them), turn on every logging option the code has, and add cheap ones that are missing, at a fine step
+    interval. That includes the sampler/trainer mismatch with its tails, per-layer grad norms, update-to-weight
+    ratios, optimizer state stats, the share of zero-advantage groups, entropy and confidence by token position,
+    lengths and truncation, the malformed rate, and many saved generations with their rewards and log-probs. Save
+    a few checkpoints along the way too, so a dive can go back to them. Slower is fine. Disk: use scratch, not the
+    pool, which is at 78 % against your 80 % rule.
