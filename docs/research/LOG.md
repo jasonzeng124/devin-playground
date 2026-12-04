@@ -13879,3 +13879,7 @@ read pretrained weights from the pool.
 | 31230154 | r155 timing (B200) | pending | 32,415 |
 
 All five are still pending; priority rose about 0.22k in the last hour (36,743 to 36,967 for 31328890). r155's priority fell from 40.5k to 31.0k between 05:15 and 06:11 today (cause unknown; its ReqNodeNotAvail reason cleared at the same time) and has crept up since. INBOX unchanged (c33805c). Pool 78 % (quota file 77.6 %), scratch 13 %, home 37 %. Usage: 30 % of the week at 24 % elapsed; my row 0.4. Nothing trains today, so today's deep dive is on the A 007 record seeds (malformed rate vs kept dev, following the r154 dive).
+
+## 2026-12-04 10:53 deep dive: A 007 record seeds (quiet day)
+
+`docs/research/deepdives/2026-12-04_a007.md`. No instability in any of the 5 seeds. Keep-best mostly picks a noisy maximum (dev flat within about ±0.03 after step 300). Across seeds dev barely tracks test (r 0.23). Late train malformed rate (steps 368-467) correlates with test at r 0.79 and with dev at r 0.77, but n = 5, p about 0.12, and the effect comes from seeds 1 and 4. I re-checked the per-seed dev, test and late-malformed numbers and the three correlations from the files. Next: pool late malformed against score over all holder-recipe seeds (r154 adds 3) before acting on it.
