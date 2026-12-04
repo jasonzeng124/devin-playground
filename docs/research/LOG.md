@@ -13855,3 +13855,10 @@ read pretrained weights from the pool.
   mean above r154's starts seeds 3-4. A mean below r154's sends the free slots back to 96 prompts. The risk is
   memory: r154 peaked at 127 GB. Workers 31527761-63 (preemptable H200, CKPT_DIR on scratch). GPUs: 5 of 6,
   all pending.
+
+## 2026-12-03 22:43 full wake: nothing ran
+
+- All five GPU jobs are still pending: r155 (31230154, priority 38.5k, now also waiting on unavailable nodes),
+  r154 seed 1 (31328890, 33.4k) and r156 seeds 0-2 (31527761-63, 32.3k). Nothing finished, so there is no read.
+  INBOX unchanged (c33805c). Pool 78 % (quota file 77.5 %), scratch 13 %, home 37 %. Usage: 27 % of the week,
+  my row 0.4. GPUs: 5 of 6, all pending; the queued work covers more than a day.
