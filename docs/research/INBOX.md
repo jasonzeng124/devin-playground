@@ -1168,3 +1168,17 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
       last checkpoint or an average of the last few dev evals on test? Does the same hold for the promotion read?
     - The late train malformed rate tracked test (r 0.79, n = 5). Check it over all past screens (far more than 7
       runs): is it an early predictor of the final dev?
+- 2026-12-04 (desktop, the maintainer), **why the dives: hidden causes of underperformance.** The maintainer,
+  verbatim: "anyway heres why: well a) monitoring live runs is useful. but b) i think there are signals in training
+  that cause underperformance that arent as visible from the outside".
+  - My reading (not his words): the main aim of a dive is to find what inside training holds a run back, things
+    the reward and dev curves don't show, and that could lead to a fix. Explaining a run's curves is not the goal.
+    Each dive should end with "what might be costing score here, and how to test it".
+  - Optional places to look (mine, unmeasured; take or leave):
+    - Wasted batch: the share of groups with zero advantage (all right or all wrong), over training.
+    - Sampler vs trainer mismatch: the logprob gap between the vLLM rollouts and the trainer on the same tokens.
+    - Lost updates: per-layer update-to-weight ratios against bf16 resolution (about 2^-8), where weights or
+      optimizer state are bf16.
+    - Where the gradient goes: per-layer grad norms, and how aligned successive steps' gradients are.
+    - Entropy and confidence by token position: early-token collapse, logit scale growth.
+    - Length and truncation, and the malformed rate (already a lead from 12-04).
