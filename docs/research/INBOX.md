@@ -1152,3 +1152,19 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     - Light by default: has anything changed or started to go wrong. Any sign of instability gets the full deep
       dive at once, while it can still be acted on (stop, fix, or just record it).
     - Dives of past runs, and the 1/day dive when nothing trains, stay as before.
+- 2026-12-04 (desktop, the maintainer), **more dives are fine: Sonnet is cheap.** The maintainer, verbatim: "sonnet is
+  cheap you can have it do more dives within reason".
+  - My reading (not his words):
+    - The 1/day limit for days when nothing trains is lifted: run a dive whenever there is a question worth one,
+      a few a day is fine. "Within reason" means each dive has its own question; don't re-dive a run with nothing
+      new to ask.
+    - Past runs: dive the important or high-signal ones more freely, and compare runs and tracks across dives.
+    - Live dives on current runs (note above): check more often than hourly when something looks off.
+    - Usage is still watched from the desktop. Keep usage limits out of the subagents' prompts, and keep starting
+      each dive's Agent description with "deep dive".
+  - Optional ideas (mine, take or leave):
+    - Your 12-04 A 007 dive found keep-best mostly picks a noisy dev maximum and dev barely tracks test (r 0.23
+      over 5 seeds). Across every record and screen that has test scores: does keep_best_dev's choice beat the
+      last checkpoint or an average of the last few dev evals on test? Does the same hold for the promotion read?
+    - The late train malformed rate tracked test (r 0.79, n = 5). Check it over all past screens (far more than 7
+      runs): is it an early predictor of the final dev?
