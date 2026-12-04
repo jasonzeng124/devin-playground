@@ -1188,3 +1188,20 @@ Notes from the maintainer or the laptop session, newest last. Read every wake; m
     records and screens. The from-scratch model may hold different hidden problems than the pretrained one (e.g.
     precision, the gradient's spread across layers, entropy), so comparing a signal across the two tracks is
     welcome.
+- 2026-12-04 (desktop, the maintainer), **off-policy and numerics: re-measure, and a practice run in fp32 if numerics
+  look like an issue.** The maintainer, verbatim: "even on this scale slight off policy can possibly be bad? also if
+  nuermics are an issue consider a practice run on fp32 or smth" (following his notes above on hidden causes of
+  underperformance).
+  - Context (mine): you measured the sampler/trainer mismatch once, in r14 (LOG 2026-10-25 to 10-27), on the
+    A 002-era recipe. mismatch_k3 was about 0.0005 per token and flat, and TIS (cap 2) changed nothing. It has not
+    been measured since: A 007 runs with log_mismatch off, its trainer has fp32 master weights while vLLM samples
+    as before, its entropy falls to about 0.10, and track D uses the native sampler.
+  - My reading (not his words):
+    - Measure the mismatch again on the current recipes: one A 007-style screen and one track D run with
+      log_mismatch on. The sampling slowdown (2.2x in r14) is fine for a diagnostic run that isn't timed. Look at
+      the tails, not only the mean per token: the sequence-level log ratio, the far tokens, and whether the gap
+      grows as entropy falls or on low-probability tokens.
+    - If that, the lost-updates check, or a dive points at numerics: run a practice run, not a record, with the
+      sampler and trainer in fp32 (as close as the code allows), the config otherwise unchanged, slower is fine.
+      It answers whether numerics cost score at all. If fp32 clearly helps, then look for the cheapest precision
+      change that keeps the gain (for example fp32 logits or lm_head only, or fp16 instead of bf16).
